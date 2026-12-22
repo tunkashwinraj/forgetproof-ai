@@ -1,0 +1,5 @@
+sentry-sdk~=3.0
+llama-cpp-python>=0.3.10,<0.4
+psycopg[binary]>=3.2,<4
+redis>=5,<7
+fastembed>=0.4,<1
