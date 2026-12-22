@@ -4,7 +4,7 @@ os.environ["FP_DATABASE_URL"] = os.getenv("FP_TEST_DATABASE_URL", "postgresql://
 os.environ["FP_REDIS_URL"] = os.getenv("FP_TEST_REDIS_URL", "redis://127.0.0.1:6399/9")
 from forgetproof import telemetry
 from forgetproof.agent import claims_deletion
-from forgetproof.llm import parse_tool_calls
+from forgetproof.llm import parse_plain_calls, parse_tool_calls
 from forgetproof.memory import Memory, REDACTED
 
 ADDRESS = "48 Larkspur Lane"
@@ -60,6 +60,15 @@ class Forget(unittest.TestCase):
         self.assertNotIn("larkspur", str(row).casefold())
 
 
+    def test_user_can_share_it_again(self):
+        m, u = seeded("fence"); m.forget(u, "home_address"); m.save(u, "home_address", ADDRESS); epoch, _ = m.snapshot(u)
+        self.assertTrue(m.commit_summary(u, epoch, f"- Lives at {ADDRESS}")[0])
+
+    def test_reply_that_repeats_the_detail_is_not_stored(self):
+        m, u = seeded("fence"); m.scrub_new = True; m.forget(u, "home_address")
+        m.add_message(u, "c", "assistant", f"I have forgotten {ADDRESS}."); self.assertEqual(m.residue(u), [])
+
+
 class Small(unittest.TestCase):
     def test_mask(self):
         telemetry.register_value("home_address", ADDRESS)
@@ -70,6 +79,13 @@ class Small(unittest.TestCase):
         self.assertTrue(claims_deletion("I have deleted your home address. It's no longer saved."))
         self.assertFalse(claims_deletion("I couldn't find anything to delete."))
         self.assertFalse(claims_deletion("Your address has not been deleted."))
+
+    def test_plain_text_calls(self):
+        n = ["forget_memory"]
+        want = [{"name": "forget_memory", "arguments": {"key": "landlord_name"}}]
+        self.assertEqual(parse_plain_calls('forget_memory(key="landlord_name")', n), want)
+        self.assertEqual(parse_plain_calls('forget_memory {"key": "landlord_name"}', n), want)
+        self.assertEqual(parse_plain_calls("You can use forget_memory to delete it.", n), [])
 
     def test_tool_call_parsing(self):
         self.assertEqual(parse_tool_calls('<tool_call>\n{"name":"forget_memory","arguments":{"key":"a"}}\n</tool_call>')[0]["name"], "forget_memory")

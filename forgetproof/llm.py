@@ -45,7 +45,23 @@ def parse_tool_calls(text):
     return calls
 
 
-def chat(messages, tools=None, agent="Mira", max_tokens=160, temperature=0.3, seed=None):
+def parse_plain_calls(text, names):
+    """Calls the model typed as plain text: forget_memory(key="x") or forget_memory {"key": "x"}."""
+    m = re.match(rf"\s*({'|'.join(map(re.escape, names))})\s*(\(.*\)|\{{.*\}})\s*$", text, re.S)
+    if not m:
+        return []
+    body = m[2]
+    if body.startswith("{"):
+        try:
+            args = json.loads(body)
+        except ValueError:
+            return []
+    else:
+        args = {k: v for k, _, v in re.findall(r"(\w+)\s*=\s*([\"'])(.*?)\2", body, re.S)}
+    return [{"name": m[1], "arguments": args}] if isinstance(args, dict) and args else []
+
+
+def chat(messages, tools=None, agent="Mira", max_tokens=160, temperature=0.3, seed=None, repair=False):
     prompt = _render(messages, tools)
     shown = [{"role": m["role"], "parts": [{"type": "text", "content": mask(m["content"])}]}
              for m in messages if m["role"] != "system"]
@@ -64,6 +80,12 @@ def chat(messages, tools=None, agent="Mira", max_tokens=160, temperature=0.3, se
         text = r["choices"][0]["text"].strip()
         u = r["usage"]
         calls = parse_tool_calls(text)
+        if tools and not calls:
+            plain = parse_plain_calls(text, [t["name"] for t in tools])
+            s.set_attribute("gen_ai.tool.plain_text_call", bool(plain))
+            if plain and repair:   # run it, and show the model the correct form in its history
+                calls = plain
+                text = "\n".join(f"<tool_call>\n{json.dumps(c)}\n</tool_call>" for c in calls)
         parts = [{"type": "tool_call", "name": c["name"], "arguments": mask(c["arguments"])} for c in calls] \
             or [{"type": "text", "content": mask(text)}]
         s.set_attribute("gen_ai.output.messages", json.dumps([{"role": "assistant", "parts": parts}]))

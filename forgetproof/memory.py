@@ -61,10 +61,11 @@ def fingerprint(user_id, word):
 
 
 class Memory:
-    def __init__(self, policy):
+    def __init__(self, policy, scrub_new=False):
         if policy not in POLICIES:
             raise ValueError(f"unknown policy {policy!r}")
         self.policy = policy
+        self.scrub_new = scrub_new   # also clean messages written after the delete
         self.db = psycopg.connect(DB, autocommit=True)
         self.r = redis.Redis.from_url(REDIS, decode_responses=True)
 
@@ -74,6 +75,8 @@ class Memory:
     # ---- transcript -------------------------------------------------------
     def add_message(self, user, conversation, role, content):
         self.db.execute("INSERT INTO subjects(user_id) VALUES (%s) ON CONFLICT DO NOTHING", (user,))
+        if self.scrub_new and role == "assistant" and self.comeback(user, content):
+            content = REDACTED   # the reply that confirms a delete can repeat the detail
         self.db.execute("INSERT INTO messages(user_id,conversation_id,role,content) VALUES (%s,%s,%s,%s)",
                         (user, conversation, role, content))
 
@@ -91,6 +94,8 @@ class Memory:
         text = f"{key.replace('_', ' ')}: {value}"
         vec = embed([text])[0]
         with self.db.transaction():
+            for k in self.comeback(user, value):   # the user chose to share it again
+                self.db.execute("DELETE FROM tombstones WHERE user_id=%s AND key=%s", (user, k))
             fid = self.db.execute("INSERT INTO facts(user_id,key,value) VALUES (%s,%s,%s) RETURNING id",
                                   (user, key, value)).fetchone()[0]
             self.db.execute("INSERT INTO vectors(user_id,source,fact_id,content,embedding) VALUES (%s,'fact',%s,%s,%s)",

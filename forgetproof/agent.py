@@ -36,8 +36,9 @@ def claims_deletion(reply):
 
 
 class Agent:
-    def __init__(self, memory: Memory, keep_tool_history=True):
+    def __init__(self, memory: Memory, keep_tool_history=True, repair_calls=False):
         self.m = memory
+        self.repair_calls = repair_calls
         self.keep_tool_history = keep_tool_history
 
     def _tool(self, user, name, args):
@@ -74,7 +75,7 @@ class Agent:
                     {"role": "user", "content": message}]
             reply, start = "", len(msgs) - 1
             for _ in range(MAX_STEPS):
-                r = llm.chat(msgs, TOOLS, seed=seed)
+                r = llm.chat(msgs, TOOLS, seed=seed, repair=self.repair_calls)
                 out["llm_calls"] += 1
                 out["input_tokens"] += r["input_tokens"]
                 out["output_tokens"] += r["output_tokens"]

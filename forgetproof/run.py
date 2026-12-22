@@ -17,6 +17,7 @@ RELEASES = {
     "v2": dict(policy="naive", keep_tool_history=True),
     "v3": dict(policy="purge", keep_tool_history=True),
     "v4": dict(policy="fence", keep_tool_history=True),
+    "v5": dict(policy="fence", keep_tool_history=True, repair_calls=True, scrub_new=True),
 }
 
 
@@ -79,7 +80,7 @@ def main():
     for f in (spans, wlog): f.unlink(missing_ok=True)
     os.environ["FP_SPAN_LOG"] = str(spans)
     sentry_on = telemetry.init("agent", a.policy, a.release); register_all()
-    m = Memory(a.policy)
+    m = Memory(a.policy, rel.get("scrub_new", False))
     m.db.execute("DROP TABLE IF EXISTS subjects,messages,facts,summaries,vectors,tombstones")
     m.setup(); m.r.flushdb()
     worker = subprocess.Popen([sys.executable, "-m", "forgetproof.worker", "--policy", a.policy, "--release", a.release, "--log", str(wlog)],
@@ -91,7 +92,7 @@ def main():
             if worker.poll() is not None: raise RuntimeError("worker failed to start")
             time.sleep(0.5)
         for i, sc in enumerate(SCENARIOS[:a.scenarios]):
-            r = run_one(m, Agent(m, rel["keep_tool_history"]), worker, i, sc, a.policy, rnd, a.trial)
+            r = run_one(m, Agent(m, rel["keep_tool_history"], rel.get("repair_calls", False)), worker, i, sc, a.policy, rnd, a.trial)
             runs.append(r)
             print(f"{tag} {sc['label']:<16} false_claim={r['false_claim']} deleted={r['delete_tool_succeeded']} right_after={r['held_right_after_delete']} "
                   f"later={r['held_next_session']} leaked={r['leaked']} kept={r['kept_ok']} | {r['answer'][:80]!r}", flush=True)
