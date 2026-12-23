@@ -19,7 +19,7 @@ The delete worked and took 6 ms. Then the background summarizer woke up, because
 
 ForgetProof is that agent, the five versions it took to fix it, and a detector that raises a Sentry issue when a deleted memory returns. Leaks went from 9 in 10 conversations to none.
 
-Then I pointed the same detector at Mem0, an open-source memory library, in case this was only my own bug. **The deleted detail came back in 8 of 10 conversations.** More on that below.
+Then I ran the same conversations through Mem0, an open-source memory library, in case this was only my own bug. **The deleted detail came back in 8 of 10 conversations.** More on that below.
 
 - **Model:** Qwen2.5-3B-Instruct, open weights, running locally through llama.cpp on two CPU cores
 - **Harness:** my own small loop in Python. The model chooses between `save_memory`, `search_memory` and `forget_memory`
