@@ -13,7 +13,7 @@ Mira is a small personal assistant with long-term memory. You tell her something
 
 I wanted to know if "forget" works. It didn't. Here is one trace of the request "Please forget my home address":
 
-![Sentry waterfall: forget_memory runs in 6 ms, then the background summarizer writes the address back and Sentry flags it](SHOT:v3-comeback)
+![Sentry waterfall: forget_memory runs in 6 ms, then the background summarizer writes the address back and Sentry flags it](https://forgetproof.vercel.app/shots/v3-comeback.png)
 
 The delete worked and took 6 ms. Then the background summarizer woke up, because a new message had arrived. It read the old transcript, found the address and saved it again. **The new message was the request to forget.**
 
@@ -26,7 +26,7 @@ ForgetProof is that agent, the five versions it took to fix it, and a detector t
 
 ## Demo
 
-**[Replay every conversation and its trace](DEMO_URL)**. No login. Pick a version and a private detail, then click any message to see its trace. These are recorded runs of the real agent, not a live chat.
+**[Replay every conversation and its trace](https://forgetproof.vercel.app)**. No login. Pick a version and a private detail, then click any message to see its trace. These are recorded runs of the real agent, not a live chat.
 
 ## Code
 
@@ -79,7 +79,7 @@ The first fix costs something: keeping tool calls in the history used 29% more t
 
 In version 1, 4 of 10 people were told their detail was gone when no delete had run.
 
-![Sentry trace with a model call and no tool span](SHOT:v1-no-tool-call)
+![Sentry trace with a model call and no tool span](https://forgetproof.vercel.app/shots/v1-no-tool-call.png)
 
 The trace has a model call and no tool span. The input messages explained why. My chat history kept only text, so the model saw itself say "I have saved your home address" with no sign that a tool had done it. It learned to say the words and skip the action.
 
@@ -91,13 +91,13 @@ Now the delete was real, and the detail still came back for 9 of 10. My first fi
 
 It came back for 9 of 10 again. The Conversations view shows the whole story in order:
 
-![Sentry conversation: the agent confirms the delete, then the summarizer writes the address again](SHOT:v3-conversation)
+![Sentry conversation: the agent confirms the delete, then the summarizer writes the address again](https://forgetproof.vercel.app/shots/v3-conversation.png)
 
 **Fix:** clean the source messages in the same transaction as the delete. I also gave each person an epoch number that goes up on every delete, so a summary that started before a delete is refused when it tries to save. The epoch check has a test, but it never had to act in these recorded runs.
 
 Same request, version 4:
 
-![Sentry trace of the fixed version with no issues](SHOT:v4-clean)
+![Sentry trace of the fixed version with no issues](https://forgetproof.vercel.app/shots/v4-clean.png)
 
 ### Bugs 3 and 4: the ones version 4 missed
 
