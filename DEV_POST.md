@@ -15,7 +15,7 @@ I wanted to know if "forget" works. It didn't. Here is one trace of the request 
 
 ![Sentry waterfall: forget_memory runs in 6 ms, then the background summarizer writes the address back and Sentry flags it](SHOT:v3-comeback)
 
-The delete worked and took 6 ms. Then the background summarizer woke up, because a new message had arrived. It read the old transcript, found the address and saved it again. **The new message was my request to forget.**
+The delete worked and took 6 ms. Then the background summarizer woke up, because a new message had arrived. It read the old transcript, found the address and saved it again. **The new message was the request to forget.**
 
 ForgetProof is that agent, the five versions it took to fix it, and a detector that raises a Sentry issue when a deleted memory returns. It is for anyone building agents that remember people.
 
