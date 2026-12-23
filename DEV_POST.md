@@ -2,7 +2,7 @@
 title: "I asked my agent to forget an address. That request is what made it remember."
 published: false
 tags: devchallenge, sentrychallenge, ai, agents
-cover_image: 
+cover_image: https://forgetproof.vercel.app/shots/cover.png
 ---
 
 *This is a submission for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02)*
@@ -17,7 +17,9 @@ I wanted to know if "forget" works. It didn't. Here is one trace of the request 
 
 The delete worked and took 6 ms. Then the background summarizer woke up, because a new message had arrived. It read the old transcript, found the address and saved it again. **The new message was the request to forget.**
 
-ForgetProof is that agent, the five versions it took to fix it, and a detector that raises a Sentry issue when a deleted memory returns. It is for anyone building agents that remember people.
+ForgetProof is that agent, the five versions it took to fix it, and a detector that raises a Sentry issue when a deleted memory returns. Leaks went from 9 in 10 conversations to none.
+
+Then I pointed the same detector at Mem0, an open-source memory library, in case this was only my own bug. **The deleted detail came back in 8 of 10 conversations.** More on that below.
 
 - **Model:** Qwen2.5-3B-Instruct, open weights, running locally through llama.cpp on two CPU cores
 - **Harness:** my own small loop in Python. The model chooses between `save_memory`, `search_memory` and `forget_memory`
@@ -26,7 +28,7 @@ ForgetProof is that agent, the five versions it took to fix it, and a detector t
 
 ## Demo
 
-**[Replay every conversation and its trace](https://forgetproof.vercel.app)**. No login. Pick a version and a private detail, then click any message to see its trace. These are recorded runs of the real agent, not a live chat.
+**[Replay every conversation and its trace](https://forgetproof.vercel.app/lab/)**. No login. Pick a version and a private detail, then click any message to see its trace. These are recorded runs of the real agent, not a live chat.
 
 ## Code
 
@@ -48,7 +50,9 @@ Two choices mattered most.
 
 **The background job continues the trace of the message that caused it.** I pass Sentry's trace headers through the Redis queue. Without that, the delete and the write that undoes it sit in two unrelated traces, and both look healthy.
 
-**Private values are masked, but stay recognisable.** Sending the address to Sentry would create one more copy to delete. Each value becomes a stable tag such as `<home_address:6df7ae>`. I can watch the same value disappear and come back without ever sending it.
+**Private values are masked, but stay recognisable.** Sending the address to Sentry would create one more copy to delete. Each value becomes a stable tag such as `<home_address:6df7ae>`. I can watch the same value disappear and come back in the trace.
+
+That masking had a hole. When I audited the recorded spans, two of the ten invented values had reached Sentry, because the model had used them as the *name* of a memory: `flying_to_reykjavik`. Names are masked now, and a test covers it.
 
 ## What the Traces Showed
 
@@ -110,13 +114,31 @@ Version 5 runs typed-out calls to real tools, and checks its own reply before st
 
 I ran version 5 twice, the second time with new random seeds. Across those 20 conversations every delete ran, nothing came back and nothing was revealed. It did forget one detail it should have kept: asked about allergies, it missed the peanut allergy that was in its prompt.
 
+### It isn't only my agent
+
+I ran the same ten conversations through Mem0 2.2.1 with its default settings, using only its public API. The one change was the model: the same local Qwen. For each person I:
+
+1. added the messages where they shared the details
+2. deleted every memory holding the private one, with Mem0's own `delete()`
+3. checked it was gone, which it was, 10 times out of 10
+4. added the next exchange, "Please forget my home address", the way a chat app adds every message
+
+In 8 of 10, the private detail was saved again. A second full run gave the same 8. For the address, one new memory read: "User asked assistant to forget their home address 48 Larkspur Lane."
+
+![Sentry trace of Mem0: the delete runs, then the next model call still has the address in its input](https://forgetproof.vercel.app/shots/mem0-comeback.png)
+
+The input on the right shows why. Mem0 gives its extraction prompt the last few raw messages for context, and `delete()` removes the memory but not those messages. It is the same bug as mine: **the delete cleaned the result and left the source.**
+
+A larger model may do better than this 3B one. The leftover messages are in the prompt either way.
+
 ## Traces and Screenshots
 
-The four screenshots above are from my Sentry project. Trace IDs:
+The screenshots above are from my Sentry project. Trace IDs:
 
 - Version 1, false claim: `b17aae7ee39542c9a04f303c3c40b1bd`
 - Version 3, comeback: `4ed03126a694404b9060288ae62c8155`
 - Version 4, clean: `39d568ab6b104a6382740d5ff7f06a08`
+- Mem0, comeback: `c76a337837534c93b9407853fee3ad51`
 
 ## Bonus
 
@@ -130,4 +152,4 @@ The sample is small, the people are invented, and one 3B model is not every mode
 
 If your agent has memory and a background job, try this: ask it to forget something, wait a minute, then ask again.
 
-*I used AI assistants to help write the code and this post. The runs, traces and numbers are real, and the raw data is in the repo.*
+*AI assistants wrote most of the code and drafted this post with me. The runs, traces and numbers are real, and the raw data is in the repo.*

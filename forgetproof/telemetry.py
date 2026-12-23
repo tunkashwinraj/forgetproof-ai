@@ -18,8 +18,11 @@ def register_value(label: str, value: str):
     if len(value) < 5 or (value.isalpha() and value.casefold() in {"false", "never", "always"}):
         return   # masking "yes" or "no" would only garble the trace
     token = f"<{label}:{hashlib.sha256(value.casefold().encode()).hexdigest()[:6]}>"
+    # The model may reuse the value as a memory name, e.g. work_at_acme_robotics.
+    snake = re.sub(r"\W+", "_", value.casefold()).strip("_")
     with _lock:
         _values[value.casefold()] = token
+        _values.setdefault(snake, token)
 
 
 def mask(text) -> str:
@@ -29,6 +32,11 @@ def mask(text) -> str:
     for value, token in items:
         text = re.sub(re.escape(value), token, text, flags=re.IGNORECASE)
     return text
+
+
+def safe(v):
+    """Last line of defence: every string attribute is masked, whoever set it."""
+    return mask(v) if isinstance(v, str) else v
 
 
 def init(service: str, policy: str, release: str = "dev"):
@@ -51,7 +59,7 @@ def init(service: str, policy: str, release: str = "dev"):
 @contextlib.contextmanager
 def span(op: str, name: str, **attrs):
     """Start a Sentry span, and keep the same masked record in a local file for the demo replay."""
-    clean = {k: v for k, v in attrs.items() if v is not None}
+    clean = {k: safe(v) for k, v in attrs.items() if v is not None}
     parent = sentry_sdk.get_current_span()
     start = time.time()
     with sentry_sdk.start_span(name=name, attributes={"sentry.op": op, **clean}) as s:
@@ -80,6 +88,7 @@ class _Recorded:
         self._span, self.attrs, self.status_value = span, attrs, "ok"
 
     def set_attribute(self, k, v):
+        v = safe(v)
         self.attrs[k] = v
         self._span.set_attribute(k, v)
 

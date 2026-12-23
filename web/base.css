@@ -1,0 +1,11 @@
+:root{--ink:#0c1220;--mute:#5a6475;--faint:#8791a1;--line:#e4e8ee;--soft:#f6f8fa;--paper:#fff;--deep:#0a1020;--deep2:#121a2e;--deepline:#25304a;--deepmute:#97a3bb;--mark:#ffdf3d;--bad:#d12c1f;--badbg:#fdeeec;--ok:#0f7a45;--okbg:#e8f6ee;--llm:#4f74ff;--tool:#8b5cf6;--work:#e2881b;--bar:#b4bdca;--focus:#2f5bff}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.55 "Geist Variable","Geist",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:6px}
+.logo{display:inline-flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.015em;font-size:17px}.logo svg{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:8px;font-weight:550;font-size:15px;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.primary{background:var(--ink);color:#fff}.btn.primary:hover{background:#25304a}.btn.quiet{border-color:var(--line);background:var(--paper)}.btn.quiet:hover{border-color:#b9c2cf}.btn.small{height:38px;padding:0 15px;font-size:14.5px}
+mark{background:var(--mark);color:#0c1220;padding:1px 4px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.mono{font-family:"Geist Mono Variable","Geist Mono",ui-monospace,Menlo,monospace}
+.lane{position:relative;height:12px}.lane i{position:absolute;top:0;height:12px;min-width:3px;border-radius:3px;background:var(--bar)}.lane i.llm{background:var(--llm)}.lane i.tool{background:var(--tool)}.lane i.work{background:var(--work)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}

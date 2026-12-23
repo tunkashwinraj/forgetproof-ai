@@ -38,5 +38,11 @@ for f in sorted(E.glob("runs-v?-t1.json")):
         "tokens": sum(r["input_tokens"] + r["output_tokens"] for r in R) + sum(j["input_tokens"] + j["output_tokens"] for j in J),
         "summarizerTokens": sum(j["input_tokens"] + j["output_tokens"] for j in J),
         "medianTurn": round(st.median(t["seconds"] for t in turns), 1), "medianSummary": round(st.median(j["seconds"] for j in J), 1) if J else None}})
+if (E / "mem0.json").exists():
+    m = json.loads((E / "mem0.json").read_text()); by = {s["label"]: s for s in SCENARIOS}
+    out["mem0"] = {"version": m["mem0"], "rows": [{"who": r["scenario"], "saved": r["saved"], "back": r["came_back"], "tell": by[r["scenario"]]["tell"],
+        "forget": by[r["scenario"]]["forget"], "needles": (["48 Larkspur Lane"] if r["scenario"] == "home_address" else []) + NEEDLES[r["scenario"]],
+        "after": r["after"], "final": r["final"], "trace": r["trace_id"]} for r in m["rows"]]}
+    print("mem0", sum(r["saved"] for r in m["rows"]), "saved", sum(r["came_back"] for r in m["rows"]), "back")
 pathlib.Path("web/data.json").write_text(json.dumps(out, separators=(",", ":")))
 for r in out["releases"]: print(r["id"], r["stats"])

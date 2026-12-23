@@ -39,7 +39,7 @@ def process(m, job):
                 root.fail("deleted_memory_came_back")
                 with sentry_sdk.new_scope() as scope:
                     scope.fingerprint = ["deleted-memory-came-back", m.policy]
-                    scope.set_tag("memory.key", back[0])
+                    scope.set_tag("memory.key", mask(back[0]))
                     scope.set_context("memory", {
                         "written_by": "summarizer", "snapshot_epoch": epoch,
                         "snapshot_taken": "after the delete" if stale else "before the delete"})

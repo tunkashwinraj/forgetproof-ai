@@ -10,7 +10,7 @@ MODEL_NAME = os.getenv("FP_MODEL_NAME", "qwen2.5-3b-instruct")
 @lru_cache(maxsize=1)
 def engine():
     from llama_cpp import Llama
-    return Llama(model_path=MODEL_PATH, n_ctx=4096, n_threads=int(os.getenv("FP_THREADS", "2")),
+    return Llama(model_path=MODEL_PATH, n_ctx=int(os.getenv("FP_CTX", "4096")), n_threads=int(os.getenv("FP_THREADS", "2")),
                  n_batch=512, verbose=False)
 
 

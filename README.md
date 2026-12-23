@@ -4,7 +4,7 @@
 
 ![Sentry trace: the delete runs, then the summarizer writes the address back](web/shots/v3-comeback.png)
 
-ForgetProof is a working AI assistant with long-term memory, a background summarizer, and five versions of the "forget this" feature. Sentry Agent Tracing shows what each release really did with the data. Built for the [DEV and Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02).
+ForgetProof is a working AI assistant with long-term memory, a background summarizer, and five versions of the "forget this" feature. Sentry Agent Tracing shows what each release really did with the data. [Website](https://forgetproof.vercel.app) and [replay lab](https://forgetproof.vercel.app/lab/). Built for the [DEV and Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02).
 
 | | v1 | v2 | v3 | v4 | v5 |
 |---|---|---|---|---|---|
@@ -15,6 +15,8 @@ ForgetProof is a working AI assistant with long-term memory, a background summar
 | Still knew the detail to keep | 10 of 10 | 10 of 10 | 10 of 10 | 9 of 10 | 9 of 10 |
 
 Version 5 also ran a second round with new random seeds: 10 of 10 deleted, 0 of 10 revealed.
+
+**The same thing happens in a real library.** With Mem0 2.2.1, default settings and the same local model, a detail deleted through Mem0's own API came back in 8 of 10 conversations once the user's request to forget was added. See [`check_mem0.py`](forgetproof/check_mem0.py) and [`evidence/mem0.json`](evidence/mem0.json).
 
 Every row comes from the recorded runs in [`evidence/`](evidence). No failure is injected and no model output is scripted. The people and their details are invented.
 
@@ -48,7 +50,9 @@ The core is [`forgetproof/memory.py`](forgetproof/memory.py).
 - Two custom issues: *Agent told the user a memory was deleted, but nothing was deleted* and *Deleted memory came back*.
 - Conversation IDs, so Conversations replays each chat.
 
-Private values never leave the process. Each becomes a stable tag such as `<home_address:6df7ae>`, so you can see a deleted value return without Sentry becoming another copy of it.
+Private values are replaced with a stable tag such as `<home_address:6df7ae>` before anything is sent, so you can see a deleted value return without Sentry becoming another copy of it. In the recorded v1 to v5 runs this had a gap: the model used two of the ten invented values as memory names (`work_at_halvorsen_robotics`, `flying_to_reykjavik`), and names were not masked. They are now, with a test.
+
+The Sentry project also holds a few trial runs that were cut short, so its raw totals for v2, v4 and v5 are higher than the table. The table uses the complete runs in `evidence/`.
 
 ## Run it
 
@@ -64,6 +68,8 @@ export SENTRY_DSN=...                # optional
 python -m forgetproof.run --release v1 --scenarios 1   # one conversation, a few minutes on CPU
 scripts/run_all.sh                                     # all five versions, about two hours on 2 cores
 python scripts/build_demo.py                           # rebuild the demo site data
+
+pip install mem0ai==2.2.1 && python -m forgetproof.check_mem0   # the Mem0 check, about 20 minutes
 ```
 
 Tests use real Postgres and Redis and need no model:

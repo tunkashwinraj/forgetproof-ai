@@ -1,0 +1,31 @@
+addEventListener("scroll", () => $("#top").classList.toggle("stuck", scrollY > 8), { passive: true });
+fetch("/data.json").then(r => r.json()).then(D => {
+  const rel = id => D.releases.find(r => r.id === id), run = rel("v3").runs[0], spans = tree(run.turns[2].spans).map(x => x[0]).filter(s => !["search_memory", "publish summarize"].includes(s.name));
+  const end = Math.max(...spans.map(s => s.b));
+  $("#tl").innerHTML = spans.map(s => `<div class="r ${s.bad ? "bad" : ""}"><span>${esc(spanName(s))}</span><span class="lane"><i class="${kind(s)}" style="left:${s.a / end * 100}%;width:${(s.b - s.a) / end * 100}%"></i></span><span>${dur(s)}</span></div>`).join("");
+  $("#holds").innerHTML = Object.entries(STORES).map(([k, n]) => `<li data-k="${k}"><span>${n}</span><span></span></li>`).join("");
+  const hold = keys => document.querySelectorAll("#holds li").forEach(l => { const h = keys.includes(l.dataset.k); l.classList.toggle("held", h); l.lastChild.textContent = h ? "Has it" : "Clear"; });
+  let timers = [];
+  function play() {
+    timers.forEach(clearTimeout); timers = []; const rows = [...document.querySelectorAll("#tl .r")];
+    const still = matchMedia("(prefers-reduced-motion:reduce)").matches; rows.forEach(r => r.classList.toggle("on", still));
+    const finish = () => { hold(run.later); $("#say").textContent = "The summarizer read the old transcript and saved the address again. In the next conversation, the agent gave it out."; };
+    if (still) return finish();
+    hold(Object.keys(STORES).filter(k => k !== "cache").concat("cache")); $("#say").textContent = "The agent is asked to forget.";
+    rows.forEach((r, i) => timers.push(setTimeout(() => {
+      r.classList.add("on"); const s = spans[i];
+      if (s.op === "gen_ai.execute_tool") { hold(run.after); $("#say").textContent = "The delete worked. Only the raw transcript is left."; }
+      if (s.op === "queue.process") $("#say").textContent = "But the request was a new message, so the background summarizer wakes up.";
+      if (s.name === "upsert_memory") finish();
+    }, 500 + i * 900)));
+  }
+  $("#again").onclick = play; play();
+  $("#bars").innerHTML = D.releases.map(r => `<div class="${r.stats.leaked ? "" : "z"}"><b>${r.stats.leaked}</b><i style="height:${r.stats.leaked * 9 / .1 * .1}%"></i></div>`).join("");
+  $("#blab").innerHTML = D.releases.map(r => `<div><strong>Version ${r.id[1]}</strong><span>${CHANGE[r.id]}</span></div>`).join("");
+  if (D.mem0) {
+    const M = D.mem0, ok = M.rows.filter(r => r.saved), back = ok.filter(r => r.back), ex = back[0];
+    $("#memlead").textContent = `Mem0 is a popular open-source memory library. We deleted the detail with its own API, checked that it was gone, then added the user's request to forget, the way chat apps add every message. The detail came back in ${back.length} of ${ok.length} cases.`;
+    $("#memnote").textContent = `Mem0 ${M.version}, default settings, with the same small local model in place of a hosted one. Larger models may do better.`;
+    if (ex) $("#mem").innerHTML = `<div><small>The user shares it</small><p>${mark(ex.tell, ex.needles)}</p></div><div><small>After Mem0's delete</small><p>${ex.after.length ? ex.after.map(esc).join("<br>") : "No memories left about it."}</p></div><div><small>The user's request is added</small><p>${esc(ex.forget)}</p></div><div class="end"><small>What Mem0 saved next</small>${ex.final.map(t => `<p>${mark(t, ex.needles)}</p>`).join("")}</div>`;
+  }
+});

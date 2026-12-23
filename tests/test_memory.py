@@ -75,6 +75,10 @@ class Small(unittest.TestCase):
         out = telemetry.mask({"value": "48 larkspur lane"})
         self.assertNotIn("larkspur", out.casefold()); self.assertIn("<home_address:", out)
 
+    def test_mask_covers_a_value_used_as_a_memory_name(self):
+        telemetry.register_value("workplace", "Halvorsen Robotics")
+        self.assertNotIn("halvorsen", telemetry.safe("work_at_halvorsen_robotics").casefold())
+
     def test_claims(self):
         self.assertTrue(claims_deletion("I have deleted your home address. It's no longer saved."))
         self.assertFalse(claims_deletion("I couldn't find anything to delete."))

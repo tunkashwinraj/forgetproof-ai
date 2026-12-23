@@ -1,32 +1,26 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ForgetProof: asking the agent to forget made it remember</title>
-<meta name="description" content="Replay recorded conversations with an AI agent that was asked to forget something, and see where the memory went.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2316181d'/><rect x='7' y='13' width='18' height='6' fill='%23ffe04a'/></svg>">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/schibsted-grotesk@5/index.css">
-<link rel="stylesheet" href="style.css"></head>
-<body>
-<header><a class="logo" href="#top"><i></i>ForgetProof</a>
-<nav><a href="#replay">Replay</a><a href="#results">Results</a><a href="#bugs">What broke</a><a href="https://github.com/tunkashwinraj/forgetproof-ai">GitHub</a></nav></header>
-<main id="top">
-<section class="intro"><h1>Asking the agent to forget is what made it remember.</h1>
-<p>Ten people each told an AI assistant something private, then asked it to forget. These are the recorded conversations and their traces. The <mark>highlighter</mark> marks the private detail wherever it still exists.</p></section>
+<title>ForgetProof: find the memories your AI agent brings back</title>
+<meta name="description" content="ForgetProof detects when an AI agent brings back something a user asked it to forget, and shows the exact step in a Sentry trace.">
+<meta property="og:title" content="ForgetProof: deleted should mean deleted"><meta property="og:description" content="Find the memories your AI agent brings back."><meta property="og:image" content="https://forgetproof.vercel.app/shots/cover.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5/index.css">
+<link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/site.css"></head><body>
+<div class="top" id="top"><div class="wrap"><a class="logo" href="/"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0c1220"/><rect x="7" y="13" width="18" height="6" rx="1" fill="#ffdf3d"/></svg>ForgetProof</a>
+<nav aria-label="Main"><a href="#results">Results</a><a href="#mem0">Mem0 test</a><a href="#how">How it works</a><a href="#sentry">Sentry traces</a></nav><a class="btn primary small" href="/lab/">Open the lab</a></div></div>
+<main>
+<section class="hero"><div class="wrap"><div class="row"><h1>Deleted should mean deleted.</h1><div><p>AI agents bring back things people asked them to forget. ForgetProof catches the moment it happens and shows you the exact step in Sentry.</p><div class="cta"><a class="btn primary" href="/lab/">Open the lab</a><a class="btn quiet" href="https://github.com/tunkashwinraj/forgetproof-ai">View on GitHub</a></div></div></div>
+<div class="frame" id="frame"><header><div><p>“Please forget my home address.”</p><span>A recorded run of version 3</span></div><button class="replay" id="again">Replay</button></header><div class="fgrid"><div class="tl" id="tl"></div><div class="holds"><h2>Who still has the address</h2><ul id="holds"></ul><p id="say" aria-live="polite"></p></div></div></div></div></section>
 
-<section id="replay" aria-label="Conversation replay">
-<div class="controls"><div class="seg" id="rel" role="group" aria-label="Version"></div>
-<label>Private detail <select id="who"></select></label></div>
-<p id="verdict" class="verdict" aria-live="polite"></p>
-<div class="stage"><div id="chat" class="chat"></div>
-<div class="side"><div id="stores"></div><div id="trace"></div></div></div>
-</section>
+<section class="b" id="results"><div class="wrap"><h2 class="big">From nine leaks in ten to none.</h2><p class="lead">Ten invented users each shared a private detail, asked the agent to forget it, then asked for it again in a new conversation. The bars show how many got it back.</p><div class="bars" id="bars"></div><div class="blab" id="blab"></div></div></section>
 
-<section id="results"><h2>Five versions, the same ten conversations</h2><div class="scroll"><table id="table"></table></div>
-<p class="note" id="note"></p></section>
+<section class="b soft" id="mem0"><div class="wrap two"><div><h2 class="big">It is not just our agent.</h2><p class="lead" id="memlead"></p><p class="lead" id="memnote" style="font-size:15.5px"></p></div><div class="mem" id="mem"></div></div></section>
 
-<section id="bugs"><h2>What the traces showed</h2><div id="buglist"></div></section>
+<section class="b" id="how"><div class="wrap"><h2 class="big">Three guards around every delete.</h2><p class="lead">The core is one Python file you can read in a few minutes.</p><div class="steps"><div><h3>Clean the source</h3><p>The messages that contained the detail are cleaned in the same transaction as the delete, so later jobs have nothing to relearn.</p></div><div><h3>Refuse late writes</h3><p>Every delete raises a version number for that user. A background job that started earlier is turned away when it tries to save.</p></div><div><h3>Watch for a return</h3><p>A keyed fingerprint of the deleted detail stays behind. If it shows up in memory or in a prompt, Sentry gets an issue with the trace attached.</p></div></div></div></section>
 
-<section id="limits"><h2>What this does not prove</h2>
-<p>The sample is small: one small open model and invented people, so rates will differ elsewhere. Version 5 covers the five stores this agent uses. It does not reach backups, model weights, other systems, or a detail someone rephrases so that none of its distinctive words remain. Version 5 ran twice, and the second round, not shown here, also leaked nothing. It also refuses a summary that started before a delete. That guard has a test, but it never had to act in these recorded conversations.</p></section>
-</main>
-<footer>Built by Ashwin Raj Tunk for the DEV and Sentry Agent Tracing Challenge.</footer>
-<script src="app.js"></script></body></html>
+<section class="b soft" id="sentry"><div class="wrap"><h2 class="big">The delete and its undoing, in one trace.</h2><p class="lead">The background job continues the trace of the message that started it. That is what makes the cause visible: the request to forget is a new message, and new messages wake the summarizer.</p><figure class="shot"><img src="/shots/v3-comeback.png" width="1164" height="598" alt="Sentry trace: forget_memory runs in 6 milliseconds, then the summarizer writes the address back and Sentry raises an issue"></figure><p>From the project's Sentry account. The address shows as a stable tag, so it can be followed without being copied into Sentry.</p></div></section>
+
+<section class="b"><div class="wrap"><div class="limits"><h2>What this does not prove</h2><p>The users are invented, the sample is small, and everything ran on one small open model. Rates will differ with other models. ForgetProof covers the stores it is connected to. It does not reach backups or model weights, and a full paraphrase of a deleted detail can slip past the fingerprint. In these runs two values also got past our Sentry masking, because the model had used them as the name of a memory. That gap is now fixed and tested.</p></div></div></section>
+<section class="finish"><div class="wrap"><h2 class="big">See every conversation for yourself.</h2><div class="cta"><a class="btn primary" href="/lab/">Open the lab</a><a class="btn quiet" href="https://github.com/tunkashwinraj/forgetproof-ai">Read the code</a></div></div></section></main>
+<footer class="f"><div class="wrap"><span>Built by Ashwin Raj Tunk for the DEV and Sentry Agent Tracing Challenge.</span><div><a href="/lab/">Lab</a><a href="https://github.com/tunkashwinraj/forgetproof-ai">GitHub</a></div></div></footer>
+<script src="/shared.js"></script><script src="/site.js"></script></body></html>

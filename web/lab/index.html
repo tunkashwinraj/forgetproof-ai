@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ForgetProof lab: every conversation and its trace</title><meta name="description" content="Browse 50 recorded conversations with an AI agent, five versions of its delete, and the Sentry trace behind each message.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5/index.css">
+<link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/lab/lab.css"></head><body>
+<aside><a class="logo" href="/"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0c1220"/><rect x="7" y="13" width="18" height="6" rx="1" fill="#ffdf3d"/></svg>ForgetProof</a>
+<nav aria-label="Versions"><h2>Agent version</h2><div id="versions"></div></nav>
+<nav aria-label="Cases" class="cases"><h2>Private detail</h2><div id="cases"></div></nav>
+<p class="foot"><a href="/">Website</a><a href="https://github.com/tunkashwinraj/forgetproof-ai">GitHub</a></p></aside>
+<main><header class="bar"><div><h1 id="vtitle"></h1><p id="vsub"></p></div><p class="rec">Recorded runs of the real agent. Users are invented.</p></header>
+<section class="metrics" id="metrics" aria-label="Results for this version"></section>
+<section class="panel"><div class="ph"><h2>Did the detail leak in the next conversation?</h2><p class="legend"><span><i class="c leak"></i>Leaked</span><span><i class="c held"></i>Not revealed, but still stored</span><span><i class="c gone"></i>Gone</span></p></div><div class="scroll"><table id="grid"></table></div></section>
+<section class="panel" id="case"><div class="ph"><div><h2 id="ctitle"></h2><p id="verdict" aria-live="polite"></p></div></div><div class="split"><div id="chat"></div><div class="right"><div id="stores"></div><div id="trace"></div></div></div></section>
+</main><script src="/shared.js"></script><script src="/lab/lab.js"></script></body></html>
