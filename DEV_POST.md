@@ -32,7 +32,7 @@ Then I ran the same conversations through Mem0, an open-source memory library, i
 
 ## Code
 
-{% github tunkashwinraj/forgetproof-ai %}
+**[github.com/tunkashwinraj/forgetproof-ai](https://github.com/tunkashwinraj/forgetproof-ai)**. It has the agent, the tests and the raw data from every run.
 
 ## How I Traced My Agent with Sentry
 
@@ -152,4 +152,4 @@ The sample is small, the people are invented, and one 3B model is not every mode
 
 If your agent has memory and a background job, try this: ask it to forget something, wait a minute, then ask again.
 
-*AI assistants wrote most of the code and drafted this post with me. The runs, traces and numbers are real, and the raw data is in the repo.*
+*AI assistants wrote most of the code and drafted this post. The runs, traces and numbers are real, and the raw data is in the repo.*
