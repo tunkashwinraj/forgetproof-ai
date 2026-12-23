@@ -16,7 +16,7 @@ ForgetProof is a working AI assistant with long-term memory, a background summar
 
 Version 5 also ran a second round with new random seeds: 10 of 10 deleted, 0 of 10 revealed.
 
-**The same thing happens in a real library.** With Mem0 2.2.1, default settings and the same local model, a detail deleted through Mem0's own API came back in 8 of 10 conversations once the user's request to forget was added. See [`check_mem0.py`](forgetproof/check_mem0.py) and [`evidence/mem0.json`](evidence/mem0.json).
+**The same thing happens in a real library.** With Mem0 2.2.1, running on the same local Qwen and a local embedder with other settings at their defaults, a detail deleted through Mem0's own API came back in 8 of 10 conversations once the user's request to forget was added. See [`check_mem0.py`](forgetproof/check_mem0.py) and [`evidence/mem0.json`](evidence/mem0.json).
 
 Every row comes from the recorded runs in [`evidence/`](evidence). No failure is injected and no model output is scripted. The people and their details are invented.
 

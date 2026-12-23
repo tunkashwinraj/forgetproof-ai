@@ -25,7 +25,7 @@ fetch("/data.json").then(r => r.json()).then(D => {
   if (D.mem0) {
     const M = D.mem0, ok = M.rows.filter(r => r.saved), back = ok.filter(r => r.back), ex = back[0];
     $("#memlead").textContent = `Mem0 is a popular open-source memory library. We deleted the detail with its own API, checked that it was gone, then added the user's request to forget, the way chat apps add every message. The detail came back in ${back.length} of ${ok.length} cases.`;
-    $("#memnote").textContent = `Mem0 ${M.version}, default settings, with the same small local model in place of a hosted one. Larger models may do better.`;
+    $("#memnote").textContent = `Mem0 ${M.version}, with the same small Qwen model and a local embedder in place of hosted ones. Other settings are defaults. Larger models may do better.`;
     if (ex) $("#mem").innerHTML = `<div><small>The user shares it</small><p>${mark(ex.tell, ex.needles)}</p></div><div><small>After Mem0's delete</small><p>${ex.after.length ? ex.after.map(esc).join("<br>") : "No memories left about it."}</p></div><div><small>The user's request is added</small><p>${esc(ex.forget)}</p></div><div class="end"><small>What Mem0 saved next</small>${ex.final.map(t => `<p>${mark(t, ex.needles)}</p>`).join("")}</div>`;
   }
 });

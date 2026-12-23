@@ -1,11 +1,11 @@
-"""Does a deleted memory come back in a real library? Mem0, public API only, default settings.
+"""Does a deleted memory come back in a real library? Mem0, public API only.
 
 An app that calls Memory.add() on every turn, as chat apps commonly do:
   1. add() the turn where the user shares a detail, and a turn with a detail to keep
   2. delete() every memory holding the detail, through Mem0's own API
   3. add() the turn where the user asked to forget it
   4. look at get_all(): is the detail back?
-The only change to Mem0 is the language model, which is the same local Qwen used elsewhere here.
+The language model (the same Qwen used elsewhere here), embedder and vector store run locally. Other settings are defaults.
 """
 import argparse, json, os, pathlib, tempfile, time, uuid
 os.environ["MEM0_TELEMETRY"] = "False"

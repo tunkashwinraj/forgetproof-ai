@@ -116,7 +116,7 @@ I ran version 5 twice, the second time with new random seeds. Across those 20 co
 
 ### It isn't only my agent
 
-I ran the same ten conversations through Mem0 2.2.1 with its default settings, using only its public API. The one change was the model: the same local Qwen. For each person I:
+I ran the same ten conversations through Mem0 2.2.1 using only its public API. I swapped in local models (the same Qwen, and a small embedder) and left the other settings at their defaults. For each person I:
 
 1. added the messages where they shared the details
 2. deleted every memory holding the private one, with Mem0's own `delete()`
