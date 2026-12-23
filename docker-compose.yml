@@ -1,0 +1,8 @@
+services:
+  postgres:
+    image: postgres:16
+    environment: {POSTGRES_USER: forgetproof, POSTGRES_DB: forgetproof, POSTGRES_HOST_AUTH_METHOD: trust}
+    ports: ["127.0.0.1:5544:5432"]
+  redis:
+    image: redis:7
+    ports: ["127.0.0.1:6399:6379"]
