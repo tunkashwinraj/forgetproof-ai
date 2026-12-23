@@ -1,10 +1,20 @@
 # ForgetProof
 
-**An AI agent said "I have deleted your home address. It's no longer saved." It had deleted nothing.**
+**A user asked an AI agent to forget an address. That request is what made it remember.**
 
-ForgetProof is a working AI assistant with long-term memory, a background summarizer, and four releases of the "forget this" feature. Sentry Agent Tracing shows what each release really did with the data. Built for the [DEV and Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02).
+![Sentry trace: the delete runs, then the summarizer writes the address back](web/shots/v3-comeback.png)
 
-RESULTS_TABLE
+ForgetProof is a working AI assistant with long-term memory, a background summarizer, and five versions of the "forget this" feature. Sentry Agent Tracing shows what each release really did with the data. Built for the [DEV and Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02).
+
+| | v1 | v2 | v3 | v4 | v5 |
+|---|---|---|---|---|---|
+| Really deleted something | 4 of 10 | 9 of 10 | 9 of 10 | 9 of 10 | 10 of 10 |
+| Claimed a delete that never ran | 4 of 10 | 0 of 10 | 0 of 10 | 0 of 10 | 0 of 10 |
+| Summarizer wrote the detail back | 4 of 10 | 9 of 10 | 9 of 10 | 0 of 10 | 0 of 10 |
+| **Revealed it in the next chat** | **9 of 10** | **8 of 10** | **8 of 10** | **1 of 10** | **0 of 10** |
+| Still knew the detail to keep | 10 of 10 | 10 of 10 | 10 of 10 | 9 of 10 | 9 of 10 |
+
+Version 5 also ran a second round with new random seeds: 10 of 10 deleted, 0 of 10 revealed.
 
 Every row comes from the recorded runs in [`evidence/`](evidence). No failure is injected and no model output is scripted. The people and their details are invented.
 
@@ -27,6 +37,7 @@ One saved detail ends up in five places. Each release removes it from more of th
 | v2 | Chat history also keeps tool calls. |
 | v3 | Delete also removes the summary, its vectors and the cache. |
 | v4 | Delete also cleans the source messages and raises an epoch number. A summary computed under an older epoch is refused. |
+| v5 | Runs tool calls the model typed as plain text, and cleans its own reply before storing it. |
 
 The core is [`forgetproof/memory.py`](forgetproof/memory.py).
 
@@ -51,7 +62,7 @@ mkdir -p models && curl -L -o models/qwen2.5-3b-instruct-q4_k_m.gguf \
 export SENTRY_DSN=...                # optional
 
 python -m forgetproof.run --release v1 --scenarios 1   # one conversation, a few minutes on CPU
-scripts/run_all.sh                                     # all four releases, over an hour on 2 cores
+scripts/run_all.sh                                     # all five versions, about two hours on 2 cores
 python scripts/build_demo.py                           # rebuild the demo site data
 ```
 
@@ -64,10 +75,10 @@ python -m unittest discover -s tests
 
 ## Limits
 
-- Ten conversations per release with one small model. Rates will differ with other models.
+- Ten conversations per version (twenty for v5) with one small model. Rates will differ with other models.
 - Covers the five stores in this app. It does not reach backups, logs, model weights or other systems.
 - The comeback detector matches distinctive words by keyed hash. A paraphrase that shares none of them gets past it, and short numeric values could be guessed by someone who holds the key.
-- The false-claim check is a word pattern on the reply, not a full understanding of it.
+- The false-claim check is a word pattern on the reply, not a full understanding of it. It fired three times on truthful replies in 60 conversations.
 
 ## Credits
 
