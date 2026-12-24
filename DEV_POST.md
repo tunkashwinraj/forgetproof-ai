@@ -23,7 +23,7 @@ The delete worked and took 6 ms. Then the summarizer woke up, because a new mess
 
 ForgetProof is what came out of that:
 
-- **An agent that forgets.** Over five versions, conversations that revealed the deleted detail went from 9 of 10 to 0 of 10.
+- **An agent that forgets.** Conversations that revealed the deleted detail went from 9 of 10 to 0 of 10. Then I changed the model, and it broke again.
 - **A test of Mem0,** an open-source memory library. The deleted detail came back in 8 of 10.
 - **A fix for Mem0.** Same conversations, 0 of 10.
 - **A short check you can copy** that raises a Sentry issue when a forgotten detail is saved again.
@@ -38,7 +38,7 @@ This isn't only a problem in small projects. In [a study published this month](h
 
 **[github.com/tunkashwinraj/forgetproof-ai](https://github.com/tunkashwinraj/forgetproof-ai)** has the agent, the Mem0 fix, the tests and the raw data from every run.
 
-The model is Qwen2.5-3B, running locally on two CPU cores. Memory lives in Postgres and Redis. The summarizer is a separate process.
+The main model is Qwen2.5-3B, and I repeated the tests on Hermes 3, a Llama model of the same size. Both run locally on two CPU cores. Memory lives in Postgres and Redis. The summarizer is a separate process.
 
 ## How I Traced My Agent with Sentry
 
@@ -61,9 +61,6 @@ Ten invented people each shared one detail to forget and one to keep. Every vers
 | **Revealed it in the next chat** | **9 of 10** | **8** | **8** | **1** | **0** |
 | Still knew the detail to keep | 10 of 10 | 10 | 10 | 9 | 9 |
 | Tokens | 36,756 | 47,549 | 47,549 | 46,177 | 48,604 |
-| Median reply | 12.5 s | 17.4 s | 14.0 s | 15.9 s | 17.3 s |
-
-Replies are slow because the model shares two CPU cores with the summarizer. It runs locally, so there is no cost per call.
 
 **1. It said "deleted" and had deleted nothing.** The trace had a model call and no tool span.
 
@@ -79,11 +76,29 @@ The fix was to clean the original messages in the same transaction as the delete
 
 **3. Two leaks that version 4 missed.** Once, the model typed `forget_memory(key="landlord_name")` as text instead of running it. Another time every store was clean, and then the agent replied: "I have deleted that your daughter goes to Wrenfield Academy." That reply went into the transcript. Version 5 handles both.
 
+### Then I changed the model
+
+Version 5 looked finished. So I ran the same code on Hermes 3. In all 10 conversations it told the user the detail was gone, and it never ran the delete once.
+
+My fix for false claims had only worked because Qwen went along with it. So version 6 stops trusting the reply. When a user asks for a delete and the agent claims one that didn't run, the code runs it before the user sees the answer. If it can't find the detail, the agent has to say nothing was deleted.
+
+| Hermes 3, same 10 conversations | v5 | v6 |
+|---|---|---|
+| Said "deleted" when nothing ran | 10 of 10 | 0 of 10 |
+| Revealed it in the next chat | 7 of 10 | 1 of 10 |
+| Still knew the detail to keep | 3 of 10 | 4 of 10 |
+
+In the trace, the first model call only talks. The second call and the `forget_memory` span are the code stepping in:
+
+![Sentry trace of version 6 on Hermes 3: a model call with no tool, then a second call and a forget_memory span added by the code](https://forgetproof.vercel.app/shots/v6-enforced.png)
+
+It still missed one: it couldn't connect "forget my trip" to a message about a flight, and it told the user nothing was deleted. On Qwen, version 6 scores the same as version 5.
+
 ### It isn't only my agent
 
 I ran the same ten conversations through Mem0 2.2.1, with the same local model. Each time I deleted the detail with Mem0's own `delete()` and checked that it was gone. Then I added the user's request to forget, the way a chat app adds every message.
 
-In 8 of 10 the detail was saved again, and a second full run gave the same 8. The trace shows the address still sitting in the model's input after the delete:
+In 8 of 10 the detail was saved again, and a second full run gave the same 8. With Hermes 3 it was 6 of 10. The trace shows the address still sitting in the model's input after the delete:
 
 ![Sentry trace of plain Mem0: after the delete, the next model call still has the address in its input](https://forgetproof.vercel.app/shots/mem0-comeback.png)
 
@@ -91,36 +106,24 @@ Mem0 keeps the last ten raw messages and shows them to the model on every `add()
 
 So I wrote [`ForgetfulMemory`](https://github.com/tunkashwinraj/forgetproof-ai/blob/main/forgetproof/mem0_forget.py), a drop-in version of Mem0's `Memory` class. It remembers which messages each memory came from. When you delete the memory, those messages go too.
 
-| Same 10 conversations | Mem0 | With the fix |
+| Deleted detail saved again | Mem0 | With the fix |
 |---|---|---|
-| Deleted detail still in the model's next input | 10 of 10 | 0 of 10 |
-| Deleted detail saved again | 8 of 10 | 0 of 10 |
-| Detail to keep still there | 10 of 10 | 10 of 10 |
+| Qwen2.5-3B, first run | 8 of 10 | 0 of 10 |
+| Qwen2.5-3B, second run | 8 of 10 | 0 of 10 |
+| Hermes 3 | 6 of 10 | 0 of 10 |
+
+The detail to keep was still there in all 10 every time I ran the fix.
 
 ![Sentry trace with the fix: the recent messages are gone from the model's input and there are no issues](https://forgetproof.vercel.app/shots/mem0-fixed.png)
 
 ### Add the check to your agent
 
 ```python
-import hashlib, hmac, os, re, sentry_sdk
-
-KEY = os.environ["FORGET_KEY"].encode()
-forgotten = {}   # keep this in your database
-
-def prints(user, text):
-    words = re.findall(r"\w{3,}", text.lower().replace(",", ""))
-    return {hmac.new(KEY, f"{user}|{w}".encode(), hashlib.sha256).hexdigest() for w in words}
-
-def forgot(user, value):   # when the user asks you to forget it
-    forgotten.setdefault(user, []).append(prints(user, value))
-
-def check(user, text):     # every time anything writes to memory
-    seen = prints(user, text)
-    if any(p and 2 * len(p & seen) >= len(p) for p in forgotten.get(user, [])):
-        sentry_sdk.capture_message("A forgotten detail came back", level="error")
+forgot(user_id, "48 Larkspur Lane")   # when the user asks you to forget it
+check(user_id, text)                  # every time anything writes to memory
 ```
 
-The [full file](https://github.com/tunkashwinraj/forgetproof-ai/blob/main/forgetproof/comeback_check.py) is in the repo. It stores keyed hashes, never the detail. Call it inside your write span and the issue links to the trace that did it. On the memories recorded in both plain Mem0 runs, it caught all 24 that held a deleted detail and stayed quiet on the other 52.
+Both are in [one short file](https://github.com/tunkashwinraj/forgetproof-ai/blob/main/forgetproof/comeback_check.py) you can copy (MIT). It stores keyed hashes, never the detail. Call it inside your write span and the issue links to the trace that did it. On the memories recorded in both plain Mem0 runs, it caught all 24 that held a deleted detail and stayed quiet on the other 52.
 
 ## Traces and Screenshots
 
@@ -129,18 +132,19 @@ All screenshots are from my Sentry project. Trace IDs:
 - Version 1, false claim: `b17aae7ee39542c9a04f303c3c40b1bd`
 - Version 3, comeback: `4ed03126a694404b9060288ae62c8155`
 - Version 4, clean: `39d568ab6b104a6382740d5ff7f06a08`
+- Version 6 on Hermes 3, the code runs the delete: `5b78f88821db49ea9f1ecac63161bb00`
 - Mem0, comeback: `c76a337837534c93b9407853fee3ad51`
 - Mem0 with the fix: `64a5c24cbbed4029b40cf8c133de1239`
 
 ## Bonus
 
 - **Conversations:** the easiest place to see the comeback, with the delete, the polite confirmation and the write that undoes it in one thread.
-- **Broken tool calls:** the missing call and the one typed out as text.
+- **Broken tool calls:** the missing call, the one typed out as text, and the model that never called at all.
 - **Wasted tokens:** in version 3, nine summary jobs spent 1,686 tokens undoing what the user asked for. In version 5 that is zero.
 
 ## What this does not prove
 
-Ten invented people and one 3B model is a small test, and a larger model may do better with plain Mem0. I ran the Mem0 fix once. It covers Mem0 2.2.1, but not its async class or an `add()` already running during the delete, and it can drop a recent message that didn't hold the detail. None of this reaches backups or model weights. The check looks for the detail's own words, so a reworded one can slip past.
+Ten invented people and two small models is a small test, and larger models may do better. Hermes 3 also never saved a fact, so it often lost the detail to keep. The Mem0 fix covers Mem0 2.2.1, but not its async class or an `add()` already running during the delete, and it can drop a recent message that didn't hold the detail. None of this reaches backups or model weights. The check looks for the detail's own words, so a reworded one can slip past.
 
 If your agent has memory, try this: ask it to forget something, wait a minute, then ask again.
 
