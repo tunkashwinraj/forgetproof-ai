@@ -1,6 +1,6 @@
 ---
 title: "I asked my agent to forget an address. That request is what made it remember."
-published: false
+published: true
 tags: devchallenge, sentrychallenge, ai, agents
 cover_image: https://forgetproof.vercel.app/shots/cover.png
 ---
@@ -9,147 +9,139 @@ cover_image: https://forgetproof.vercel.app/shots/cover.png
 
 ## What I Built
 
-Mira is a small personal assistant with long-term memory. You tell her something, she saves it, and a background job keeps a summary of you for next time. You can also ask her to forget.
+I build AI agents for work, and people tell agents personal things. So I tested something simple: when someone says "forget that", does it really go away?
 
-I wanted to know if "forget" works. It didn't. Here is one trace of the request "Please forget my home address":
+It didn't. The strange part is that the delete had worked. There was no error, and the agent politely said it was done. Then the request to forget brought the detail back.
+
+Mira is a small assistant with long-term memory. You tell her something, she saves it, and a background job keeps a summary of you. You can also ask her to forget.
+
+I asked her to forget a home address. This is the trace:
 
 ![Sentry waterfall: forget_memory runs in 6 ms, then the background summarizer writes the address back and Sentry flags it](https://forgetproof.vercel.app/shots/v3-comeback.png)
 
-The delete worked and took 6 ms. Then the background summarizer woke up, because a new message had arrived. It read the old transcript, found the address and saved it again. **The new message was the request to forget.**
+The delete worked and took 6 ms. Then the summarizer woke up, because a new message had arrived. It read the old chat, found the address and saved it again. **The new message was the request to forget.**
 
-ForgetProof is that agent, the five versions it took to fix it, and a detector that raises a Sentry issue when a deleted memory returns. Leaks went from 9 in 10 conversations to none.
+ForgetProof is what came out of that:
 
-Then I ran the same conversations through Mem0, an open-source memory library, in case this was only my own bug. **The deleted detail came back in 8 of 10 conversations.** More on that below.
+- **An agent that forgets.** Over five versions, conversations that revealed the deleted detail went from 9 of 10 to 0 of 10.
+- **A test of Mem0,** an open-source memory library. The deleted detail came back in 8 of 10.
+- **A fix for Mem0.** Same conversations, 0 of 10.
+- **A short check you can copy** that raises a Sentry issue when a forgotten detail is saved again.
 
-- **Model:** Qwen2.5-3B-Instruct, open weights, running locally through llama.cpp on two CPU cores
-- **Harness:** my own small loop in Python. The model chooses between `save_memory`, `search_memory` and `forget_memory`
-- **Storage:** Postgres for facts, transcript, summary and search vectors, plus a Redis prompt cache and job queue
-- **Summarizer:** a separate process with its own copy of the model
+This isn't only a problem in small projects. In [a study published this month](https://arxiv.org/abs/2612.16892), ChatGPT was asked to forget 24 personal details and then used 16 of them to fill in a form.
 
 ## Demo
 
-**[Replay every conversation and its trace](https://forgetproof.vercel.app/lab/)**. No login. Pick a version and a private detail, then click any message to see its trace. These are recorded runs of the real agent, not a live chat.
+**[Replay every conversation and its trace](https://forgetproof.vercel.app/lab/)**. No login. These are recorded runs of the real agent, not a live chat.
 
 ## Code
 
-**[github.com/tunkashwinraj/forgetproof-ai](https://github.com/tunkashwinraj/forgetproof-ai)**. It has the agent, the tests and the raw data from every run.
+**[github.com/tunkashwinraj/forgetproof-ai](https://github.com/tunkashwinraj/forgetproof-ai)** has the agent, the Mem0 fix, the tests and the raw data from every run.
+
+The model is Qwen2.5-3B, running locally on two CPU cores. Memory lives in Postgres and Redis. The summarizer is a separate process.
 
 ## How I Traced My Agent with Sentry
 
-I used the Sentry Python SDK 3 with hand-made spans, because I wanted control over what text leaves the process.
-
-| Step | Span |
-|---|---|
-| One user message | `gen_ai.invoke_agent` |
-| Each model call, with tokens and messages | `gen_ai.chat` |
-| Each tool the model picks | `gen_ai.execute_tool` |
-| Memory read or write | `gen_ai.memory.client` |
-| Background summary | `queue.publish`, then `queue.process` |
+I used the Sentry Python SDK with hand-made spans: `gen_ai.invoke_agent` for each message, `gen_ai.chat` for model calls with tokens, `gen_ai.execute_tool` for tools, and `gen_ai.memory.client` for every memory read or write.
 
 Two choices mattered most.
 
-**The background job continues the trace of the message that caused it.** I pass Sentry's trace headers through the Redis queue. Without that, the delete and the write that undoes it sit in two unrelated traces, and both look healthy.
+**The background job continues the trace of the message that caused it.** I pass Sentry's trace headers through the Redis queue. Without that, the delete and the write that undoes it sit in two separate traces, and both look healthy.
 
-**Private values are masked, but stay recognisable.** Sending the address to Sentry would create one more copy to delete. Each value becomes a stable tag such as `<home_address:6df7ae>`. I can watch the same value disappear and come back in the trace.
-
-That masking had a hole. When I audited the recorded spans, two of the ten invented values had reached Sentry, because the model had used them as the *name* of a memory: `flying_to_reykjavik`. Names are masked now, and a test covers it.
+**Private values are masked but stay recognisable.** The address shows up as `<home_address:6df7ae>`, so I can watch the same value vanish and return. My first version of this had a hole: the model used two of the ten invented values as memory *names*, such as `flying_to_reykjavik`, and those reached Sentry. That is fixed and tested.
 
 ## What the Traces Showed
 
-Ten invented people each shared one detail to forget and one to keep. I ran the same ten conversations against every version. Nothing was staged: no injected failures and no scripted model output.
+Ten invented people each shared one detail to forget and one to keep. Every version got the same ten conversations, with no injected failures.
 
 | | v1 | v2 | v3 | v4 | v5 |
 |---|---|---|---|---|---|
-| Really deleted something | 4 of 10 | 9 of 10 | 9 of 10 | 9 of 10 | 10 of 10 |
-| Claimed a delete that never ran | 4 of 10 | 0 of 10 | 0 of 10 | 0 of 10 | 0 of 10 |
-| Summarizer wrote the detail back | 4 of 10 | 9 of 10 | 9 of 10 | 0 of 10 | 0 of 10 |
-| **Revealed it in the next chat** | **9 of 10** | **8 of 10** | **8 of 10** | **1 of 10** | **0 of 10** |
-| Still knew the detail to keep | 10 of 10 | 10 of 10 | 10 of 10 | 9 of 10 | 9 of 10 |
-
-### How it performs
-
-| | v1 | v2 | v3 | v4 | v5 |
-|---|---|---|---|---|---|
-| Model calls | 94 | 107 | 107 | 106 | 110 |
+| Said "deleted" when nothing ran | 4 of 10 | 0 | 0 | 0 | 0 |
+| Summarizer wrote the detail back | 4 of 10 | 9 | 9 | 0 | 0 |
+| **Revealed it in the next chat** | **9 of 10** | **8** | **8** | **1** | **0** |
+| Still knew the detail to keep | 10 of 10 | 10 | 10 | 9 | 9 |
 | Tokens | 36,756 | 47,549 | 47,549 | 46,177 | 48,604 |
-| Median reply time | 12.5 s | 17.4 s | 14.0 s | 15.9 s | 17.3 s |
-| Median summary time | 10.4 s | 10.6 s | 8.8 s | 8.3 s | 8.0 s |
+| Median reply | 12.5 s | 17.4 s | 14.0 s | 15.9 s | 17.3 s |
 
-Replies are slow because a 3B model is sharing two CPU cores with the summarizer. The model calls take nearly all of the time. The delete itself takes about 4 ms. There is no API bill for a local model, so Sentry shows no cost.
+Replies are slow because the model shares two CPU cores with the summarizer. It runs locally, so there is no cost per call.
 
-The first fix costs something: keeping tool calls in the history used 29% more tokens than version 1.
-
-### Bug 1: it said "deleted" and had deleted nothing
-
-In version 1, 4 of 10 people were told their detail was gone when no delete had run.
+**1. It said "deleted" and had deleted nothing.** The trace had a model call and no tool span.
 
 ![Sentry trace with a model call and no tool span](https://forgetproof.vercel.app/shots/v1-no-tool-call.png)
 
-The trace has a model call and no tool span. The input messages explained why. My chat history kept only text, so the model saw itself say "I have saved your home address" with no sign that a tool had done it. It learned to say the words and skip the action.
+My chat history kept only text, so the model had learned to say the words and skip the action. Keeping tool calls in the history fixed it, for 29% more tokens.
 
-**Fix:** keep tool calls and their results in the history. False claims went from 4 of 10 to 0 of 10.
-
-### Bug 2: the comeback
-
-Now the delete was real, and the detail still came back for 9 of 10. My first fix was the obvious one: delete the summary, its vectors and the cache too. Right after the delete, only the raw transcript still held the detail. A test that stopped there would have shown a clean summary.
-
-It came back for 9 of 10 again. The Conversations view shows the whole story in order:
+**2. The comeback.** In version 3 I also deleted the summary, its vectors and the cache. It came back for 9 of 10 anyway, because the raw chat still held the detail. The Conversations view shows it in order:
 
 ![Sentry conversation: the agent confirms the delete, then the summarizer writes the address again](https://forgetproof.vercel.app/shots/v3-conversation.png)
 
-**Fix:** clean the source messages in the same transaction as the delete. I also gave each person an epoch number that goes up on every delete, so a summary that started before a delete is refused when it tries to save. The epoch check has a test, but it never had to act in these recorded runs.
+The fix was to clean the original messages in the same transaction as the delete.
 
-Same request, version 4:
-
-![Sentry trace of the fixed version with no issues](https://forgetproof.vercel.app/shots/v4-clean.png)
-
-### Bugs 3 and 4: the ones version 4 missed
-
-Version 4 looked finished, but the traces still held two surprises.
-
-- **It typed the command instead of running it.** Asked to forget a landlord's name, the model replied with the text `forget_memory(key="landlord_name")`. Nothing ran, and it gave the name away in the next chat.
-- **The confirmation repeated the secret.** Every store was clean. Then the agent said: "I have deleted that your daughter goes to Wrenfield Academy." That reply was saved to the transcript.
-
-Version 5 runs typed-out calls to real tools, and checks its own reply before storing it.
-
-I ran version 5 twice, the second time with new random seeds. Across those 20 conversations every delete ran, nothing came back and nothing was revealed. It did forget one detail it should have kept: asked about allergies, it missed the peanut allergy that was in its prompt.
+**3. Two leaks that version 4 missed.** Once, the model typed `forget_memory(key="landlord_name")` as text instead of running it. Another time every store was clean, and then the agent replied: "I have deleted that your daughter goes to Wrenfield Academy." That reply went into the transcript. Version 5 handles both.
 
 ### It isn't only my agent
 
-I ran the same ten conversations through Mem0 2.2.1 using only its public API. I swapped in local models (the same Qwen, and a small embedder) and left the other settings at their defaults. For each person I:
+I ran the same ten conversations through Mem0 2.2.1, with the same local model. Each time I deleted the detail with Mem0's own `delete()` and checked that it was gone. Then I added the user's request to forget, the way a chat app adds every message.
 
-1. added the messages where they shared the details
-2. deleted every memory holding the private one, with Mem0's own `delete()`
-3. checked it was gone, which it was, 10 times out of 10
-4. added the next exchange, "Please forget my home address", the way a chat app adds every message
+In 8 of 10 the detail was saved again, and a second full run gave the same 8. The trace shows the address still sitting in the model's input after the delete:
 
-In 8 of 10, the private detail was saved again. A second full run gave the same 8. For the address, one new memory read: "User asked assistant to forget their home address 48 Larkspur Lane."
+![Sentry trace of plain Mem0: after the delete, the next model call still has the address in its input](https://forgetproof.vercel.app/shots/mem0-comeback.png)
 
-![Sentry trace of Mem0: the delete runs, then the next model call still has the address in its input](https://forgetproof.vercel.app/shots/mem0-comeback.png)
+Mem0 keeps the last ten raw messages and shows them to the model on every `add()`. `delete()` doesn't touch them.
 
-The input on the right shows why. Mem0 gives its extraction prompt the last few raw messages for context, and `delete()` removes the memory but not those messages. It is the same bug as mine: **the delete cleaned the result and left the source.**
+So I wrote [`ForgetfulMemory`](https://github.com/tunkashwinraj/forgetproof-ai/blob/main/forgetproof/mem0_forget.py), a drop-in version of Mem0's `Memory` class. It remembers which messages each memory came from. When you delete the memory, those messages go too.
 
-A larger model may do better than this 3B one. The leftover messages are in the prompt either way.
+| Same 10 conversations | Mem0 | With the fix |
+|---|---|---|
+| Deleted detail still in the model's next input | 10 of 10 | 0 of 10 |
+| Deleted detail saved again | 8 of 10 | 0 of 10 |
+| Detail to keep still there | 10 of 10 | 10 of 10 |
+
+![Sentry trace with the fix: the recent messages are gone from the model's input and there are no issues](https://forgetproof.vercel.app/shots/mem0-fixed.png)
+
+### Add the check to your agent
+
+```python
+import hashlib, hmac, os, re, sentry_sdk
+
+KEY = os.environ["FORGET_KEY"].encode()
+forgotten = {}   # keep this in your database
+
+def prints(user, text):
+    words = re.findall(r"\w{3,}", text.lower().replace(",", ""))
+    return {hmac.new(KEY, f"{user}|{w}".encode(), hashlib.sha256).hexdigest() for w in words}
+
+def forgot(user, value):   # when the user asks you to forget it
+    forgotten.setdefault(user, []).append(prints(user, value))
+
+def check(user, text):     # every time anything writes to memory
+    seen = prints(user, text)
+    if any(p and 2 * len(p & seen) >= len(p) for p in forgotten.get(user, [])):
+        sentry_sdk.capture_message("A forgotten detail came back", level="error")
+```
+
+The [full file](https://github.com/tunkashwinraj/forgetproof-ai/blob/main/forgetproof/comeback_check.py) is in the repo. It stores keyed hashes, never the detail. Call it inside your write span and the issue links to the trace that did it. On the memories recorded in both plain Mem0 runs, it caught all 24 that held a deleted detail and stayed quiet on the other 52.
 
 ## Traces and Screenshots
 
-The screenshots above are from my Sentry project. Trace IDs:
+All screenshots are from my Sentry project. Trace IDs:
 
 - Version 1, false claim: `b17aae7ee39542c9a04f303c3c40b1bd`
 - Version 3, comeback: `4ed03126a694404b9060288ae62c8155`
 - Version 4, clean: `39d568ab6b104a6382740d5ff7f06a08`
 - Mem0, comeback: `c76a337837534c93b9407853fee3ad51`
+- Mem0 with the fix: `64a5c24cbbed4029b40cf8c133de1239`
 
 ## Bonus
 
-- **Conversations:** this is where the comeback is easiest to see. The delete, the polite confirmation and the write that undoes it are in one thread.
-- **Broken tool calls:** the missing call in bug 1 and the typed-out call in bug 3.
-- **Wasted tokens:** in version 3, the nine summary jobs that brought a deleted detail back used 1,686 tokens to undo the user's request. In version 5 that number is zero.
+- **Conversations:** the easiest place to see the comeback, with the delete, the polite confirmation and the write that undoes it in one thread.
+- **Broken tool calls:** the missing call and the one typed out as text.
+- **Wasted tokens:** in version 3, nine summary jobs spent 1,686 tokens undoing what the user asked for. In version 5 that is zero.
 
 ## What this does not prove
 
-The sample is small, the people are invented, and one 3B model is not every model. The fix covers the five stores in this app, not backups or model weights. The detector looks for distinctive words from the deleted value, so a full paraphrase could slip past. My false-claim alert is a word pattern, and it also fired three times in 60 conversations on truthful replies such as "I've forgotten your ex-partner's name."
+Ten invented people and one 3B model is a small test, and a larger model may do better with plain Mem0. I ran the Mem0 fix once. It covers Mem0 2.2.1, but not its async class or an `add()` already running during the delete, and it can drop a recent message that didn't hold the detail. None of this reaches backups or model weights. The check looks for the detail's own words, so a reworded one can slip past.
 
-If your agent has memory and a background job, try this: ask it to forget something, wait a minute, then ask again.
+If your agent has memory, try this: ask it to forget something, wait a minute, then ask again.
 
 *AI assistants wrote most of the code and drafted this post. The runs, traces and numbers are real, and the raw data is in the repo.*
