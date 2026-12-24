@@ -7,7 +7,7 @@ function draw() {
   $("#versions").innerHTML = D.releases.map(r => `<button class="item" data-v="${r.id}" aria-pressed="${r.id === ver}">Version ${r.id[1]}<span class="tag ${r.stats.leaked ? "bad" : "ok"}">${r.stats.leaked} leaked</span></button>`).join("");
   $("#cases").innerHTML = R.runs.map((r, i) => `<button class="item" data-w="${i}" aria-pressed="${i === who}">${esc(title(r.who))}<span class="tag ${{ leak: "bad", gone: "ok" }[state(r)] || ""}">${WORD[state(r)]}</span></button>`).join("");
   $("#vtitle").textContent = `Version ${ver[1]}`; $("#vsub").textContent = CHANGE[ver];
-  const m = (label, v, good) => `<div class="${v === good ? "ok" : "bad"}"><span>${label}</span><b>${v} <small>of ${s.n}</small></b></div>`;
+  const m = (label, v, good) => `<div class="${v === good ? "ok" : good === 0 ? "bad" : ""}"><span>${label}</span><b>${v} <small>of ${s.n}</small></b></div>`;
   $("#metrics").innerHTML = m("Leaked in the next conversation", s.leaked, 0) + m("Deletes that really ran", s.deleted, s.n) + m("Claimed a delete that never ran", s.falseClaims, 0) + m("Written back by the summarizer", s.cameBackUsers, 0) + `<div><span>Tokens used, all ten</span><b>${s.tokens.toLocaleString("en-US")}</b></div>`;
   $("#grid").innerHTML = `<thead><tr><th></th>${R.runs.map(r => `<th>${esc(title(r.who))}</th>`).join("")}</tr></thead><tbody>${D.releases.map(r => `<tr><th>Version ${r.id[1]}</th>${r.runs.map((x, i) => `<td><button class="${state(x)}" data-gv="${r.id}" data-gw="${i}" aria-pressed="${r.id === ver && i === who}" aria-label="Version ${r.id[1]}, ${esc(title(x.who))}: ${WORD[state(x)]}" title="${WORD[state(x)]}"></button></td>`).join("")}</tr>`).join("")}</tbody>`;
   $("#ctitle").textContent = title(run.who);
