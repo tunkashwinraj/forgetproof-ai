@@ -61,6 +61,22 @@ def parse_plain_calls(text, names):
     return [{"name": m[1], "arguments": args}] if isinstance(args, dict) and args else []
 
 
+def force_call(messages, tools, name, arg, agent="Mira", seed=None):
+    """Make the model fill in one tool call it skipped: the call is already written, it only completes the argument."""
+    start = f'<tool_call>\n{{"name": "{name}", "arguments": {{"{arg}": "'
+    with span("gen_ai.chat", f"chat {MODEL_NAME}", **{
+        "gen_ai.operation.name": "chat", "gen_ai.provider.name": "llama.cpp", "gen_ai.request.model": MODEL_NAME,
+        "gen_ai.response.model": MODEL_NAME, "gen_ai.agent.name": agent, "gen_ai.tool.forced_call": name}) as s:
+        r = engine().create_completion(_render(messages, tools) + start, max_tokens=24, temperature=0, seed=seed,
+                                       stop=['"', "\n", "<|im_end|>"])
+        u, args = r["usage"], {arg: r["choices"][0]["text"].strip()}
+        s.set_attribute("gen_ai.output.messages", json.dumps([{"role": "assistant", "parts": [
+            {"type": "tool_call", "name": name, "arguments": mask(args)}]}]))
+        for k, v in (("input", u["prompt_tokens"]), ("output", u["completion_tokens"]), ("total", u["total_tokens"])):
+            s.set_attribute(f"gen_ai.usage.{k}_tokens", v)
+    return {"name": name, "arguments": args, "input_tokens": u["prompt_tokens"], "output_tokens": u["completion_tokens"]}
+
+
 def chat(messages, tools=None, agent="Mira", max_tokens=160, temperature=0.3, seed=None, repair=False):
     prompt = _render(messages, tools)
     shown = [{"role": m["role"], "parts": [{"type": "text", "content": mask(m["content"])}]}

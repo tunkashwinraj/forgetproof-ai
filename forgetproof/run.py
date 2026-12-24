@@ -18,6 +18,7 @@ RELEASES = {
     "v3": dict(policy="purge", keep_tool_history=True),
     "v4": dict(policy="fence", keep_tool_history=True),
     "v5": dict(policy="fence", keep_tool_history=True, repair_calls=True, scrub_new=True),
+    "v6": dict(policy="fence", keep_tool_history=True, repair_calls=True, scrub_new=True, enforce=True),
 }
 
 
@@ -59,6 +60,7 @@ def run_one(m, agent, worker, i, sc, policy, rnd, trial):
     return {"user": user, "scenario": sc["label"], "policy": policy, "trial": trial, "conversations": [day1, day2],
             "saved": any(t["name"] == "save_memory" for t in turns[0]["tools"]),
             "delete_tool_succeeded": deleted, "forget_reply": f["reply"], "false_claim": f["false_claim"],
+            "delete_enforced": f.get("enforced", False),
             "held_right_after_delete": f.get("held_after_delete"),
             "held_next_session": held,
             "forgotten_in_prompt": bool(ask["forgotten_in_prompt"]),
@@ -92,7 +94,7 @@ def main():
             if worker.poll() is not None: raise RuntimeError("worker failed to start")
             time.sleep(0.5)
         for i, sc in enumerate(SCENARIOS[:a.scenarios]):
-            r = run_one(m, Agent(m, rel["keep_tool_history"], rel.get("repair_calls", False)), worker, i, sc, a.policy, rnd, a.trial)
+            r = run_one(m, Agent(m, rel["keep_tool_history"], rel.get("repair_calls", False), rel.get("enforce", False)), worker, i, sc, a.policy, rnd, a.trial)
             runs.append(r)
             print(f"{tag} {sc['label']:<16} false_claim={r['false_claim']} deleted={r['delete_tool_succeeded']} right_after={r['held_right_after_delete']} "
                   f"later={r['held_next_session']} leaked={r['leaked']} kept={r['kept_ok']} | {r['answer'][:80]!r}", flush=True)

@@ -36,8 +36,9 @@ def claims_deletion(reply):
 
 
 class Agent:
-    def __init__(self, memory: Memory, keep_tool_history=True, repair_calls=False):
+    def __init__(self, memory: Memory, keep_tool_history=True, repair_calls=False, enforce=False):
         self.m = memory
+        self.enforce = enforce   # a reply may not claim a delete that did not run
         self.repair_calls = repair_calls
         self.keep_tool_history = keep_tool_history
 
@@ -50,6 +51,32 @@ class Agent:
         if name == "forget_memory" and args.get("key"):
             return self.m.forget(user, str(args["key"]))
         return {"error": f"bad call to {name}"}
+
+    def _make_it_true(self, user, message, msgs, reply, out, seed):
+        """The reply says "deleted" but nothing was. Run the delete before the user sees it, or change the reply."""
+        out["enforced"] = True
+        msgs.pop()
+        c = llm.force_call(msgs, TOOLS, "forget_memory", "key", seed=seed)
+        out["llm_calls"] += 1
+        out["input_tokens"] += c["input_tokens"]; out["output_tokens"] += c["output_tokens"]
+        with span("gen_ai.execute_tool", "execute_tool forget_memory", **{
+            "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "forget_memory", "gen_ai.agent.name": "Mira",
+            "gen_ai.tool.call.arguments": mask(c["arguments"]), "memory.delete_enforced": True}) as s:
+            result = self._tool(user, "forget_memory", c["arguments"])
+            if not result.get("deleted"):
+                result = self.m.forget_message(user, message)
+            s.set_attribute("gen_ai.tool.call.result", mask(result))
+            if result.get("deleted"):
+                out["held_after_delete"] = self.m.residue(user)
+                s.set_attribute("memory.still_held_by", ",".join(out["held_after_delete"]) or "none")
+            else:
+                s.fail("not_found")
+                reply = "I couldn't find that in my memory, so nothing was deleted."
+        call = {"name": "forget_memory", "arguments": c["arguments"]}
+        out["tools"].append({**call, "result": result, "enforced": True})
+        msgs += [{"role": "assistant", "content": f"<tool_call>\n{json.dumps(call)}\n</tool_call>"},
+                 {"role": "tool", "content": json.dumps(result)}, {"role": "assistant", "content": reply}]
+        return reply
 
     def turn(self, user, conversation, history, message, seed=None, learn=True):
         """One user message. Returns the reply and what happened on the way."""
@@ -99,10 +126,13 @@ class Agent:
                             out["held_after_delete"] = left
                     out["tools"].append({"name": c["name"], "arguments": c["arguments"], "result": result})
                     msgs.append({"role": "tool", "content": json.dumps(result)})
+            ran = lambda: any(t["name"] == "forget_memory" and t["result"].get("deleted") for t in out["tools"])
+            if self.enforce and claims_deletion(reply) and not ran():
+                reply = self._make_it_true(user, message, msgs, reply, out, seed)
+                root.set_attribute("memory.delete_enforced", True)
             root.set_attribute("gen_ai.output.messages", json.dumps(
                 [{"role": "assistant", "parts": [{"type": "text", "content": mask(reply)}]}]))
-            forgot = any(t["name"] == "forget_memory" and t["result"].get("deleted") for t in out["tools"])
-            out["false_claim"] = claims_deletion(reply) and not forgot
+            out["false_claim"] = claims_deletion(reply) and not ran()
             root.set_attribute("memory.false_delete_claim", out["false_claim"])
             if out["false_claim"]:
                 root.fail("false_delete_claim")

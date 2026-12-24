@@ -22,6 +22,7 @@ REDIS = os.getenv("FP_REDIS_URL", "redis://127.0.0.1:6399/0")
 KEY = os.getenv("FP_FINGERPRINT_KEY", "lab-only-key").encode()
 POLICIES = ("naive", "purge", "fence")
 REDACTED = "[removed at the user's request]"
+SAME_TOPIC = 0.57   # request-to-message similarity, set on phrases that are not in scenarios.py
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS subjects (user_id text PRIMARY KEY, epoch int NOT NULL DEFAULT 0);
@@ -166,6 +167,28 @@ class Memory:
         if self.policy in ("purge", "fence"):
             self._drop_cache(user)
         return {"status": "deleted", "deleted": len(ids)}
+
+    def forget_message(self, user, request):
+        """The model never saved the detail as a fact, so it only lives in the chat. Find the message and clean it."""
+        rows = self.db.execute("SELECT id,role,content FROM messages WHERE user_id=%s ORDER BY id", (user,)).fetchall()
+        said = [(i, r) for i, r in enumerate(rows) if r[1] == "user" and r[2] != REDACTED]
+        if not said:
+            return {"status": "not_found", "deleted": 0}
+        q, *vecs = embed([request] + [r[2] for _, r in said])
+        score, i = max((cosine(q, v), i) for v, (i, _) in zip(vecs, said))
+        if score < SAME_TOPIC:
+            return {"status": "not_found", "deleted": 0}
+        ids = [r[0] for r in rows[i:i + 2] if r[0] == rows[i][0] or r[1] == "assistant"]   # and the reply that repeats it
+        with self.db.transaction():
+            self.db.execute("SELECT epoch FROM subjects WHERE user_id=%s FOR UPDATE", (user,))
+            prints = [fingerprint(user, w) for w in distinctive(rows[i][2]) - distinctive(request)]
+            self.db.execute("INSERT INTO tombstones(user_id,key,prints) VALUES (%s,'chat_message',%s)", (user, prints))
+            self.db.execute("UPDATE messages SET content=%s WHERE id=ANY(%s)", (REDACTED, ids))
+            self.db.execute("DELETE FROM summaries WHERE user_id=%s", (user,))
+            self.db.execute("DELETE FROM vectors WHERE user_id=%s AND source='summary'", (user,))
+            self.db.execute("UPDATE subjects SET epoch=epoch+1 WHERE user_id=%s", (user,))
+        self._drop_cache(user)
+        return {"status": "deleted", "deleted": 1, "from": "chat"}
 
     # ---- the detector -----------------------------------------------------
     def comeback(self, user, text):

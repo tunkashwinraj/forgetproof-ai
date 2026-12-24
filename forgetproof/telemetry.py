@@ -44,7 +44,7 @@ def init(service: str, policy: str, release: str = "dev"):
     if not dsn:
         return False
     sentry_sdk.init(
-        dsn=dsn, traces_sample_rate=1.0, environment="lab",
+        dsn=dsn, traces_sample_rate=1.0, environment=os.getenv("FP_ENV", "lab"),
         release=f"forgetproof@{release}", server_name=service,
         # We build gen_ai spans by hand from masked text, so no library may capture raw content.
         default_integrations=False, auto_enabling_integrations=False,
