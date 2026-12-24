@@ -14,7 +14,7 @@
 
 <section class="b" id="results"><div class="wrap"><h2 class="big">From nine leaks in ten to none.</h2><p class="lead">Ten invented users each shared a private detail, asked the agent to forget it, then asked for it again in a new conversation. The bars show how many got it back.</p><div class="bars" id="bars"></div><div class="blab" id="blab"></div></div></section>
 
-<section class="b soft" id="mem0"><div class="wrap two"><div><h2 class="big">It is not just our agent.</h2><p class="lead" id="memlead"></p><p class="lead" id="memnote" style="font-size:15.5px"></p></div><div class="mem" id="mem"></div></div></section>
+<section class="b soft" id="mem0"><div class="wrap two"><div><h2 class="big">It is not just our agent.</h2><p class="lead" id="memlead"></p><p class="lead" id="memfix"></p><p class="lead" id="memnote" style="font-size:15.5px"></p></div><div class="mem" id="mem"></div></div></section>
 
 <section class="b" id="how"><div class="wrap"><h2 class="big">Three guards around every delete.</h2><p class="lead">The core is one Python file you can read in a few minutes.</p><div class="steps"><div><h3>Clean the source</h3><p>The messages that contained the detail are cleaned in the same transaction as the delete, so later jobs have nothing to relearn.</p></div><div><h3>Refuse late writes</h3><p>Every delete raises a version number for that user. A background job that started earlier is turned away when it tries to save.</p></div><div><h3>Watch for a return</h3><p>A keyed fingerprint of the deleted detail stays behind. If it shows up in memory or in a prompt, Sentry gets an issue with the trace attached.</p></div></div></div></section>
 

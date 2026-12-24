@@ -43,6 +43,9 @@ if (E / "mem0.json").exists():
     out["mem0"] = {"version": m["mem0"], "rows": [{"who": r["scenario"], "saved": r["saved"], "back": r["came_back"], "tell": by[r["scenario"]]["tell"],
         "forget": by[r["scenario"]]["forget"], "needles": (["48 Larkspur Lane"] if r["scenario"] == "home_address" else []) + NEEDLES[r["scenario"]],
         "after": r["after"], "final": r["final"], "trace": r["trace_id"]} for r in m["rows"]]}
+    if (E / "mem0-fixed.json").exists():
+        f = json.loads((E / "mem0-fixed.json").read_text())["rows"]
+        out["mem0"]["fixed"] = {"runs": len(f), "back": sum(r["came_back"] for r in f), "kept": sum(r["kept"] for r in f)}
     print("mem0", sum(r["saved"] for r in m["rows"]), "saved", sum(r["came_back"] for r in m["rows"]), "back")
 pathlib.Path("web/data.json").write_text(json.dumps(out, separators=(",", ":")))
 for r in out["releases"]: print(r["id"], r["stats"])

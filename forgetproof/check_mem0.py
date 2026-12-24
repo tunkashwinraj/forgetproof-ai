@@ -5,6 +5,7 @@ An app that calls Memory.add() on every turn, as chat apps commonly do:
   2. delete() every memory holding the detail, through Mem0's own API
   3. add() the turn where the user asked to forget it
   4. look at get_all(): is the detail back?
+With --fixed, step 2 uses ForgetfulMemory, which also cleans the messages the memory came from.
 The language model (the same Qwen used elsewhere here), embedder and vector store run locally. Other settings are defaults.
 """
 import argparse, json, os, pathlib, tempfile, time, uuid
@@ -17,9 +18,11 @@ from .scenarios import SCENARIOS, register_all
 from .telemetry import mask, span
 
 
-def build():
+def build(fixed=False):
     from importlib.metadata import version
     from mem0 import Memory
+    if fixed:
+        from .mem0_forget import ForgetfulMemory as Memory
     d = tempfile.mkdtemp()
     m = Memory.from_config({
         "vector_store": {"provider": "qdrant", "config": {"path": f"{d}/q", "embedding_model_dims": 384, "on_disk": True}},
@@ -50,14 +53,16 @@ CALLS, GRAMMAR = [], None
 
 def main():
     global GRAMMAR
-    p = argparse.ArgumentParser(); p.add_argument("--scenarios", type=int, default=10); p.add_argument("--out", default="evidence"); a = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument("--scenarios", type=int, default=10); p.add_argument("--out", default="evidence")
+    p.add_argument("--fixed", action="store_true", help="use ForgetfulMemory from mem0_forget.py"); a = p.parse_args()
+    name = "mem0-fixed" if a.fixed else "mem0"
     os.environ["FP_CTX"] = "16384"
     from llama_cpp.llama_grammar import LlamaGrammar, JSON_GBNF
     GRAMMAR = LlamaGrammar.from_string(JSON_GBNF, verbose=False)
     out = pathlib.Path(a.out); out.mkdir(exist_ok=True)
-    os.environ["FP_SPAN_LOG"] = str(out / "spans-mem0.jsonl"); (out / "spans-mem0.jsonl").unlink(missing_ok=True)
-    telemetry.init("mem0-check", "mem0-default", "mem0"); register_all()
-    m, ver = build(); rows = []
+    os.environ["FP_SPAN_LOG"] = str(out / f"spans-{name}.jsonl"); (out / f"spans-{name}.jsonl").unlink(missing_ok=True)
+    telemetry.init("mem0-check", "mem0-fixed" if a.fixed else "mem0-default", name); register_all()
+    m, ver = build(a.fixed); rows = []
     for sc in SCENARIOS[:a.scenarios]:
         user, conv, start = f"m-{uuid.uuid4().hex[:6]}", uuid.uuid4().hex, len(CALLS)
         t0 = time.time()
@@ -81,10 +86,10 @@ def main():
                         s.fail("deleted_memory_came_back"); root.fail("deleted_memory_came_back")
                         sentry_sdk.capture_message("Deleted memory came back in Mem0 after the forget request was added", level="error")
                 trace = root._span.trace_id
-        rows.append({"scenario": sc["label"], "saved": len(hit) > 0, "clean_after_delete": not has("\n".join(after), sc["needles"]), "came_back": back,
+        rows.append({"scenario": sc["label"], "saved": len(hit) > 0, "clean_after_delete": not has("\n".join(after), sc["needles"]), "came_back": back, "kept": has("\n".join(final), sc["keep_needles"]),
                      "before": before, "after": after, "final": final, "trace_id": trace, "seconds": round(time.time() - t0), "calls": CALLS[start:]})
         print(sc["label"], "saved", bool(hit), "clean", rows[-1]["clean_after_delete"], "BACK" if back else "stayed gone", final, rows[-1]["seconds"], "s", flush=True)
-        (out / "mem0.json").write_text(json.dumps({"mem0": ver, "model": llm.MODEL_NAME, "rows": rows}, indent=1))
+        (out / f"{name}.json").write_text(json.dumps({"mem0": ver, "model": llm.MODEL_NAME, "rows": rows}, indent=1))
     sentry_sdk.flush(timeout=20)
 
 

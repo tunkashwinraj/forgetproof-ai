@@ -18,6 +18,19 @@ Version 5 also ran a second round with new random seeds: 10 of 10 deleted, 0 of 
 
 **The same thing happens in a real library.** With Mem0 2.2.1, running on the same local Qwen and a local embedder with other settings at their defaults, a detail deleted through Mem0's own API came back in 8 of 10 conversations once the user's request to forget was added. See [`check_mem0.py`](forgetproof/check_mem0.py) and [`evidence/mem0.json`](evidence/mem0.json).
 
+**And here is a fix for it.** [`mem0_forget.py`](forgetproof/mem0_forget.py) is a drop-in `ForgetfulMemory` whose `delete()` also cleans the recent messages the memory came from, and blanks its text in Mem0's history log. On the same 10 conversations the detail came back in 0 of 10, and all 10 details the person wanted kept were still there ([`evidence/mem0-fixed.json`](evidence/mem0-fixed.json)). That is one run with one small model. It can drop a recent message or two that did not hold the detail, so the model loses a little short-term context. It is written for Mem0 2.2.1 and does not cover `AsyncMemory` or an `add()` that is already running during the delete.
+
+## Add the check to your own agent
+
+[`comeback_check.py`](forgetproof/comeback_check.py) is one short file with no dependency except `sentry-sdk`. It keeps keyed hashes, never the detail itself.
+
+```python
+forgot(user_id, "48 Larkspur Lane")   # when the user asks you to forget it
+check(user_id, text)                  # every time anything writes to memory
+```
+
+`check` raises a Sentry issue if the detail is saved again, linked to the trace that did it. Replayed over the memories recorded in both plain Mem0 runs, it caught all 24 that held a deleted detail and stayed quiet on the other 52. A reworded detail can slip past.
+
 Every row comes from the recorded runs in [`evidence/`](evidence). No failure is injected and no model output is scripted. The people and their details are invented.
 
 ## How it works
@@ -70,6 +83,7 @@ scripts/run_all.sh                                     # all five versions, abou
 python scripts/build_demo.py                           # rebuild the demo site data
 
 pip install mem0ai==2.2.1 && python -m forgetproof.check_mem0   # the Mem0 check, about 20 minutes
+python -m forgetproof.check_mem0 --fixed                        # the same check with the fix
 ```
 
 Tests use real Postgres and Redis and need no model:
