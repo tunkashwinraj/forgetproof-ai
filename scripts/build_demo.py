@@ -46,6 +46,18 @@ if (E / "mem0.json").exists():
     if (E / "mem0-fixed.json").exists():
         f = json.loads((E / "mem0-fixed.json").read_text())["rows"]
         out["mem0"]["fixed"] = {"runs": len(f), "back": sum(r["came_back"] for r in f), "kept": sum(r["kept"] for r in f)}
+    out["mem0"]["others"] = []
+    for d in sorted(p for p in E.iterdir() if p.is_dir()):
+        g = lambda n: json.loads((d / n).read_text()) if (d / n).exists() else None
+        a, b = g("mem0.json"), g("mem0-fixed.json")
+        if a and b: out["mem0"]["others"].append({"model": a["model"], "n": len(a["rows"]), "back": sum(r["came_back"] for r in a["rows"]), "fixed": sum(r["came_back"] for r in b["rows"])})
     print("mem0", sum(r["saved"] for r in m["rows"]), "saved", sum(r["came_back"] for r in m["rows"]), "back")
+second = {}
+for v in ("v5", "v6"):   # the same agent code on a second model
+    f = E / "hermes-3-3b" / f"runs-{v}-t1.json"
+    if f.exists():
+        R = json.loads(f.read_text())["runs"]
+        second[v] = {"n": len(R), "falseClaims": sum(r["false_claim"] for r in R), "leaked": sum(r["leaked"] for r in R)}
+if len(second) == 2: out["second"] = second
 pathlib.Path("web/data.json").write_text(json.dumps(out, separators=(",", ":")))
 for r in out["releases"]: print(r["id"], r["stats"])

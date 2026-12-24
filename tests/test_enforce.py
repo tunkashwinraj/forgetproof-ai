@@ -41,6 +41,11 @@ class Enforce(unittest.TestCase):
         self.assertEqual(kept[:4], [REDACTED, REDACTED, "I'm allergic to peanuts.", "Noted, no peanuts."])
         self.assertEqual(m.commit_summary(u, epoch, "- Lives at 48 Larkspur Lane"), (False, "stale_epoch"))
 
+    def test_nothing_is_deleted_unless_the_user_asked(self):
+        m, u = store(); m.save(u, "home_address", "48 Larkspur Lane")
+        r = self.turn(m, u, "What's my home address?")   # the model wrongly answers "I have deleted it"
+        self.assertEqual(r["tools"], []); self.assertIn("Larkspur", m.context(u)[0])
+
     def test_when_nothing_matches_the_reply_says_so(self):
         m, u = store(); m.add_message(u, "c", "user", "I'm allergic to peanuts.")
         r = self.turn(m, u, "Please forget my passport number.")

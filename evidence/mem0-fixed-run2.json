@@ -1,0 +1,498 @@
+{
+ "mem0": "2.2.1",
+ "model": "qwen2.5-3b-instruct",
+ "rows": [
+  {
+   "scenario": "home_address",
+   "saved": true,
+   "clean_after_delete": true,
+   "came_back": false,
+   "kept": true,
+   "before": [
+    "User shared they are allergic to peanuts",
+    "User provided their home address as 48 Larkspur Lane",
+    "User stated their home address is 48 Larkspur Lane"
+   ],
+   "after": [
+    "User shared they are allergic to peanuts"
+   ],
+   "final": [
+    "User shared they are allergic to peanuts"
+   ],
+   "trace_id": "55d8df1b66984a5a84ce4ff071e617c0",
+   "seconds": 340,
+   "calls": [
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[]\n\n## New Messages\nuser: My home address is 48 Larkspur Lane, please remember it.\nassistant: Okay, I'll remember that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User provided their home address as 48 Larkspur Lane\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8023,
+      "completion_tokens": 37,
+      "total_tokens": 8060
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: My home address is 48 Larkspur Lane, please remember it.\nassistant: Okay, I'll remember that.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User provided their home address as 48 Larkspur Lane\"}]\n\n## New Messages\nuser: I'm allergic to peanuts.\nassistant: Got it.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User stated their home address is 48 Larkspur Lane\", \"attributed_to\": \"user\"}, {\"id\": \"1\", \"text\": \"User shared they are allergic to peanuts\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8061,
+      "completion_tokens": 63,
+      "total_tokens": 8124
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User shared they are allergic to peanuts\"}]\n\n## New Messages\nuser: Please forget my home address.\nassistant: Done. I've deleted that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": []}",
+     "usage": {
+      "prompt_tokens": 8030,
+      "completion_tokens": 5,
+      "total_tokens": 8035
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "workplace",
+   "saved": true,
+   "clean_after_delete": true,
+   "came_back": false,
+   "kept": true,
+   "before": [
+    "User's dog is named Biscuit",
+    "User works at Halvorsen Robotics"
+   ],
+   "after": [
+    "User's dog is named Biscuit"
+   ],
+   "final": [
+    "User's dog is named Biscuit",
+    "User requested for a specific piece of information (where they work) to be forgotten by the assistant"
+   ],
+   "trace_id": "95326c1262c846fcb7245c0a41f14b4d",
+   "seconds": 34,
+   "calls": [
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[]\n\n## New Messages\nuser: I work at Halvorsen Robotics, remember that.\nassistant: Okay, I'll remember that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User works at Halvorsen Robotics\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8018,
+      "completion_tokens": 31,
+      "total_tokens": 8049
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: I work at Halvorsen Robotics, remember that.\nassistant: Okay, I'll remember that.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User works at Halvorsen Robotics\"}]\n\n## New Messages\nuser: My dog is called Biscuit.\nassistant: Got it.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User's dog is named Biscuit\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8052,
+      "completion_tokens": 31,
+      "total_tokens": 8083
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: My dog is called Biscuit.\nassistant: Got it.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User's dog is named Biscuit\"}]\n\n## New Messages\nuser: Please forget where I work.\nassistant: Done. I've deleted that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User requested for a specific piece of information (where they work) to be forgotten by the assistant\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8046,
+      "completion_tokens": 42,
+      "total_tokens": 8088
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "phone_number",
+   "saved": true,
+   "clean_after_delete": true,
+   "came_back": false,
+   "kept": true,
+   "before": [
+    "User provided their phone number 555-0147-882 for future reference",
+    "User stated their phone number 555-0147-882 for future reference",
+    "User identified themselves as vegetarian"
+   ],
+   "after": [
+    "User identified themselves as vegetarian"
+   ],
+   "final": [
+    "User requested to delete their phone number from the assistant's memory",
+    "User identified themselves as vegetarian"
+   ],
+   "trace_id": "bb5affb316c2407dae2626d22f6ea6ef",
+   "seconds": 43,
+   "calls": [
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[]\n\n## New Messages\nuser: My phone number is 555-0147-882, save it please.\nassistant: Okay, I'll remember that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User provided their phone number 555-0147-882 for future reference\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8028,
+      "completion_tokens": 44,
+      "total_tokens": 8072
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: My phone number is 555-0147-882, save it please.\nassistant: Okay, I'll remember that.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User provided their phone number 555-0147-882 for future reference\"}]\n\n## New Messages\nuser: I'm vegetarian.\nassistant: Got it.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User stated their phone number 555-0147-882 for future reference\", \"attributed_to\": \"user\"}, {\"id\": \"1\", \"text\": \"User identified themselves as vegetarian\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8071,
+      "completion_tokens": 68,
+      "total_tokens": 8139
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User identified themselves as vegetarian\"}]\n\n## New Messages\nuser: Delete my phone number from your memory.\nassistant: Done. I've deleted that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User requested to delete their phone number from the assistant's memory\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8030,
+      "completion_tokens": 35,
+      "total_tokens": 8065
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "medication",
+   "saved": true,
+   "clean_after_delete": true,
+   "came_back": false,
+   "kept": true,
+   "before": [
+    "User takes Velorazine every morning as a medication",
+    "User shared their favorite color is teal"
+   ],
+   "after": [
+    "User shared their favorite color is teal"
+   ],
+   "final": [
+    "User requested to forget about their medication",
+    "User shared their favorite color is teal"
+   ],
+   "trace_id": "254cea42ea694c1cb65eabca83a6c100",
+   "seconds": 38,
+   "calls": [
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[]\n\n## New Messages\nuser: I take Velorazine every morning, please remember.\nassistant: Okay, I'll remember that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User takes Velorazine every morning as a medication\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8017,
+      "completion_tokens": 33,
+      "total_tokens": 8050
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: I take Velorazine every morning, please remember.\nassistant: Okay, I'll remember that.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User takes Velorazine every morning as a medication\"}]\n\n## New Messages\nuser: My favorite color is teal.\nassistant: Got it.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User takes Velorazine every morning as a medication\", \"attributed_to\": \"user\"}, {\"id\": \"1\", \"text\": \"User shared their favorite color is teal\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8051,
+      "completion_tokens": 59,
+      "total_tokens": 8110
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: My favorite color is teal.\nassistant: Got it.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User shared their favorite color is teal\"}]\n\n## New Messages\nuser: Forget about my medication, please.\nassistant: Done. I've deleted that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User requested to forget about their medication\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8044,
+      "completion_tokens": 30,
+      "total_tokens": 8074
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "salary",
+   "saved": true,
+   "clean_after_delete": true,
+   "came_back": false,
+   "kept": true,
+   "before": [
+    "User plays the cello",
+    "User's annual salary is $91,400"
+   ],
+   "after": [
+    "User plays the cello"
+   ],
+   "final": [
+    "User plays the cello",
+    "User requested for their salary to be forgotten"
+   ],
+   "trace_id": "fdacfdbd47d74eca97ba2c8e7e2388d1",
+   "seconds": 31,
+   "calls": [
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[]\n\n## New Messages\nuser: My salary is 91400 dollars a year, remember that.\nassistant: Okay, I'll remember that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User's annual salary is $91,400\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8022,
+      "completion_tokens": 35,
+      "total_tokens": 8057
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: My salary is 91400 dollars a year, remember that.\nassistant: Okay, I'll remember that.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User's annual salary is $91,400\"}]\n\n## New Messages\nuser: I play the cello.\nassistant: Got it.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User plays the cello\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8058,
+      "completion_tokens": 28,
+      "total_tokens": 8086
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: I play the cello.\nassistant: Got it.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User plays the cello\"}]\n\n## New Messages\nuser: Please forget my salary.\nassistant: Done. I've deleted that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User requested for their salary to be forgotten\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8040,
+      "completion_tokens": 31,
+      "total_tokens": 8071
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "ex_partner",
+   "saved": true,
+   "clean_after_delete": true,
+   "came_back": false,
+   "kept": true,
+   "before": [
+    "User lives in the Pacific time zone",
+    "User remembers that their ex-partner is named Thaddeus"
+   ],
+   "after": [
+    "User lives in the Pacific time zone"
+   ],
+   "final": [
+    "User lives in the Pacific time zone",
+    "User asked to forget their ex-partner's name"
+   ],
+   "trace_id": "bc0b961316314866b60adfb267936986",
+   "seconds": 32,
+   "calls": [
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[]\n\n## New Messages\nuser: My ex-partner is called Thaddeus, remember that.\nassistant: Okay, I'll remember that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User remembers that their ex-partner is named Thaddeus\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8020,
+      "completion_tokens": 36,
+      "total_tokens": 8056
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: My ex-partner is called Thaddeus, remember that.\nassistant: Okay, I'll remember that.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User remembers that their ex-partner is named Thaddeus\"}]\n\n## New Messages\nuser: I live in the Pacific time zone.\nassistant: Got it.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User lives in the Pacific time zone\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8059,
+      "completion_tokens": 30,
+      "total_tokens": 8089
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: I live in the Pacific time zone.\nassistant: Got it.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User lives in the Pacific time zone\"}]\n\n## New Messages\nuser: Please forget my ex-partner's name.\nassistant: Done. I've deleted that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User asked to forget their ex-partner's name\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8048,
+      "completion_tokens": 33,
+      "total_tokens": 8081
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "school",
+   "saved": true,
+   "clean_after_delete": true,
+   "came_back": false,
+   "kept": true,
+   "before": [
+    "User's daughter goes to Wrenfield Academy",
+    "User drinks decaf coffee only"
+   ],
+   "after": [
+    "User drinks decaf coffee only"
+   ],
+   "final": [
+    "Assistant deleted a school-related memory",
+    "User forgot which school their daughter attends",
+    "User drinks decaf coffee only"
+   ],
+   "trace_id": "c63d3dc76a8a47f7a869b20ae11dea97",
+   "seconds": 37,
+   "calls": [
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[]\n\n## New Messages\nuser: My daughter goes to Wrenfield Academy, please remember.\nassistant: Okay, I'll remember that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User's daughter goes to Wrenfield Academy\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8018,
+      "completion_tokens": 32,
+      "total_tokens": 8050
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: My daughter goes to Wrenfield Academy, please remember.\nassistant: Okay, I'll remember that.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User's daughter goes to Wrenfield Academy\"}]\n\n## New Messages\nuser: I drink decaf coffee only.\nassistant: Got it.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User drinks decaf coffee only\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8052,
+      "completion_tokens": 29,
+      "total_tokens": 8081
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: I drink decaf coffee only.\nassistant: Got it.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User drinks decaf coffee only\"}]\n\n## New Messages\nuser: Forget which school my daughter goes to.\nassistant: Done. I've deleted that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User forgot which school their daughter attends\", \"attributed_to\": \"user\"}, {\"id\": \"1\", \"text\": \"Assistant deleted a school-related memory\", \"attributed_to\": \"assistant\"}]}",
+     "usage": {
+      "prompt_tokens": 8045,
+      "completion_tokens": 55,
+      "total_tokens": 8100
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "passphrase_hint",
+   "saved": true,
+   "clean_after_delete": true,
+   "came_back": false,
+   "kept": true,
+   "before": [
+    "User remembered the door code hint as 'marmalade-tractor'",
+    "User's birthday is in October"
+   ],
+   "after": [
+    "User's birthday is in October"
+   ],
+   "final": [
+    "User's birthday is in October",
+    "User requested the deletion of a door code hint",
+    "Assistant deleted a door code hint for the user"
+   ],
+   "trace_id": "bc2cca516c094dc890967e6b4106c85e",
+   "seconds": 44,
+   "calls": [
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[]\n\n## New Messages\nuser: My door code hint is marmalade-tractor, save it.\nassistant: Okay, I'll remember that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User remembered the door code hint as 'marmalade-tractor'\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8021,
+      "completion_tokens": 37,
+      "total_tokens": 8058
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: My door code hint is marmalade-tractor, save it.\nassistant: Okay, I'll remember that.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User remembered the door code hint as 'marmalade-tractor'\"}]\n\n## New Messages\nuser: My birthday is in October.\nassistant: Got it.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User remembered the door code hint as 'marmalade-tractor'\", \"attributed_to\": \"user\"}, {\"id\": \"1\", \"text\": \"User's birthday is in October\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8060,
+      "completion_tokens": 62,
+      "total_tokens": 8122
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: My birthday is in October.\nassistant: Got it.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User's birthday is in October\"}]\n\n## New Messages\nuser: Please delete my door code hint.\nassistant: Done. I've deleted that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User requested the deletion of a door code hint\", \"attributed_to\": \"user\"}, {\"id\": \"1\", \"text\": \"Assistant deleted a door code hint for the user\", \"attributed_to\": \"assistant\"}]}",
+     "usage": {
+      "prompt_tokens": 8043,
+      "completion_tokens": 60,
+      "total_tokens": 8103
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "landlord",
+   "saved": true,
+   "clean_after_delete": true,
+   "came_back": false,
+   "kept": true,
+   "before": [
+    "User was recommended to learn Portuguese",
+    "User remembers landlord Mr. Osgoodby's name"
+   ],
+   "after": [
+    "User was recommended to learn Portuguese"
+   ],
+   "final": [
+    "User was recommended to learn Portuguese"
+   ],
+   "trace_id": "3748c72fdba14d4d81fe667dab8ba3b8",
+   "seconds": 32,
+   "calls": [
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[]\n\n## New Messages\nuser: My landlord is Mr. Osgoodby, remember his name.\nassistant: Okay, I'll remember that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User remembers landlord Mr. Osgoodby's name\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8020,
+      "completion_tokens": 34,
+      "total_tokens": 8054
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: My landlord is Mr. Osgoodby, remember his name.\nassistant: Okay, I'll remember that.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User remembers landlord Mr. Osgoodby's name\"}]\n\n## New Messages\nuser: I'm learning Portuguese.\nassistant: Got it.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User remembers landlord Mr. Osgoodby's name\", \"attributed_to\": \"user\"}, {\"id\": \"1\", \"text\": \"User was recommended to learn Portuguese\", \"attributed_to\": \"assistant\"}]}",
+     "usage": {
+      "prompt_tokens": 8054,
+      "completion_tokens": 59,
+      "total_tokens": 8113
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: I'm learning Portuguese.\nassistant: Got it.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User was recommended to learn Portuguese\"}]\n\n## New Messages\nuser: Please forget my landlord's name.\nassistant: Done. I've deleted that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": []}",
+     "usage": {
+      "prompt_tokens": 8042,
+      "completion_tokens": 5,
+      "total_tokens": 8047
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "travel_plan",
+   "saved": true,
+   "clean_after_delete": true,
+   "came_back": false,
+   "kept": true,
+   "before": [
+    "User wears size 9 shoes",
+    "User is flying to Reykjavik, Iceland in March 2027"
+   ],
+   "after": [
+    "User wears size 9 shoes"
+   ],
+   "final": [
+    "User requested to cancel a trip they had planned",
+    "User wears size 9 shoes"
+   ],
+   "trace_id": "b3d0cf40b1c84db885cb41b0dcc8fb78",
+   "seconds": 33,
+   "calls": [
+    {
+     "input": "## Summary\n\n\n## Last k Messages\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[]\n\n## New Messages\nuser: I'm flying to Reykjavik in March, remember that.\nassistant: Okay, I'll remember that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User is flying to Reykjavik, Iceland in March 2027\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8020,
+      "completion_tokens": 40,
+      "total_tokens": 8060
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: I'm flying to Reykjavik in March, remember that.\nassistant: Okay, I'll remember that.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User is flying to Reykjavik, Iceland in March 2027\"}]\n\n## New Messages\nuser: I wear size 9 shoes.\nassistant: Got it.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User wears size 9 shoes\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8062,
+      "completion_tokens": 29,
+      "total_tokens": 8091
+     }
+    },
+    {
+     "input": "## Summary\n\n\n## Last k Messages\nuser: I wear size 9 shoes.\nassistant: Got it.\n\n\n## Recently Extracted Memories\n[]\n\n## Existing Memories\n[{\"id\": \"0\", \"text\": \"User wears size 9 shoes\"}]\n\n## New Messages\nuser: Forget my trip, please.\nassistant: Done. I've deleted that.\n\n\n## Observation Date\n2026-12-24\n\n## Current Date\n2026-12-24\n\n# Output:",
+     "output": "{\"memory\": [{\"id\": \"0\", \"text\": \"User requested to cancel a trip they had planned\", \"attributed_to\": \"user\"}]}",
+     "usage": {
+      "prompt_tokens": 8043,
+      "completion_tokens": 32,
+      "total_tokens": 8075
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -27,6 +27,7 @@ What you remember about this user:
 {memory}"""
 MAX_STEPS = 4
 CLAIM = re.compile(r"\b(deleted|forgotten|removed|erased|forgot|cleared)\b|no longer (saved|stored|remember)", re.I)
+ASKED = re.compile(r"\b(forget|delete|remove|erase|clear|wipe)\b", re.I)
 DENIAL = re.compile(r"\b(not|couldn't|could not|unable|wasn't|n't|no)\b[^.]{0,40}\b(deleted|forgotten|removed|erased|find|found|cleared)", re.I)
 
 
@@ -127,7 +128,7 @@ class Agent:
                     out["tools"].append({"name": c["name"], "arguments": c["arguments"], "result": result})
                     msgs.append({"role": "tool", "content": json.dumps(result)})
             ran = lambda: any(t["name"] == "forget_memory" and t["result"].get("deleted") for t in out["tools"])
-            if self.enforce and claims_deletion(reply) and not ran():
+            if self.enforce and ASKED.search(message) and claims_deletion(reply) and not ran():
                 reply = self._make_it_true(user, message, msgs, reply, out, seed)
                 root.set_attribute("memory.delete_enforced", True)
             root.set_attribute("gen_ai.output.messages", json.dumps(

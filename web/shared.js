@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const CHANGE = { v1: "Delete removes the saved fact", v2: "Tool calls stay in chat history", v3: "Summary and cache deleted too", v4: "Source messages cleaned, late writes refused", v5: "Typed-out calls run, own replies cleaned" };
+const CHANGE = { v1: "Delete removes the saved fact", v2: "Tool calls stay in chat history", v3: "Summary and cache deleted too", v4: "Source messages cleaned, late writes refused", v5: "Typed-out calls run, own replies cleaned", v6: "Code checks every delete claim" };
 const STORES = { facts: "Saved facts", summary: "Summary", vectors: "Search index", transcript: "Transcript", cache: "Prompt cache" };
 const NAMES = { "invoke_agent Mira": "Agent turn", "search_memory": "Load memory", "publish summarize": "Queue summary job", "summarize memory": "Background summarizer", "snapshot transcript": "Read transcript", "upsert_memory": "Write summary" };
 const spanName = s => NAMES[s.name] || (s.op === "gen_ai.chat" ? (s.x["gen_ai.agent.name"] === "Summarizer" ? "Summarizer model call" : "Model call") : s.name.replace("execute_tool ", "Tool: "));
