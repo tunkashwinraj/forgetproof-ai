@@ -10,12 +10,14 @@ import hashlib, hmac, os, re
 import sentry_sdk
 
 KEY = os.getenv("FORGET_KEY", "change-me").encode()
+# Words too common to identify anyone. Add your own.
+COMMON = set("the and for with every street avenue lane road number".split())
 forgotten = {}   # user -> list of sets. Keep this in your database.
 
 
 def prints(user, text):
     words = re.findall(r"\w{3,}", text.lower().replace(",", ""))
-    return {hmac.new(KEY, f"{user}|{w}".encode(), hashlib.sha256).hexdigest() for w in words}
+    return {hmac.new(KEY, f"{user}|{w}".encode(), hashlib.sha256).hexdigest() for w in words if w not in COMMON}
 
 
 def forgot(user, value):

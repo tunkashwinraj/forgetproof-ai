@@ -77,6 +77,7 @@ class ComebackCheck(unittest.TestCase):
             comeback_check.forgot("u", "48 Larkspur Lane")
             self.assertFalse(comeback_check.check("u", "User asked to forget their home address"))
             self.assertFalse(comeback_check.check("someone else", "48 Larkspur Lane"))
+            self.assertFalse(comeback_check.check("u", "User prefers the fast lane"))   # a common word is not the detail
             alert.assert_not_called()
             self.assertTrue(comeback_check.check("u", "User asked to forget their home address 48 Larkspur Lane"))
             alert.assert_called_once()
