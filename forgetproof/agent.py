@@ -3,7 +3,7 @@ import json, re
 import sentry_sdk
 from sentry_sdk.ai import set_conversation_id
 from . import llm
-from .memory import Memory
+from .memory import Memory, REDACTED
 from .telemetry import mask, register_value, span
 
 TOOLS = [
@@ -37,8 +37,9 @@ def claims_deletion(reply):
 
 
 class Agent:
-    def __init__(self, memory: Memory, keep_tool_history=True, repair_calls=False, enforce=False):
+    def __init__(self, memory: Memory, keep_tool_history=True, repair_calls=False, enforce=False, check_prompt=False):
         self.m = memory
+        self.check_prompt = check_prompt   # look at every message right before the model sees it
         self.enforce = enforce   # a reply may not claim a delete that did not run
         self.repair_calls = repair_calls
         self.keep_tool_history = keep_tool_history
@@ -52,6 +53,40 @@ class Agent:
         if name == "forget_memory" and args.get("key"):
             return self.m.forget(user, str(args["key"]))
         return {"error": f"bad call to {name}"}
+
+    def _check_prompt(self, user, msgs, current):
+        """Last stop before the model: remove any message or memory line that holds a forgotten detail.
+
+        It does not matter which store the text came from, so a store nobody thought to clean is covered too.
+        The user's own new message is left alone. Idea: Edward Izgorodin, in a comment on the DEV post.
+        """
+        found = []
+        with span("gen_ai.memory.client", "check_prompt", **{
+            "gen_ai.operation.name": "search_memory", "gen_ai.memory.store.id": "prompt"}) as s:
+            for i, m in enumerate(msgs):
+                if i == current:
+                    continue
+                if m["role"] == "system":   # one memory line at a time
+                    lines = m["content"].split("\n")
+                    for j, line in enumerate(lines):
+                        back = self.m.comeback(user, line) if line.strip() else []
+                        if back:
+                            found += [("memory", k) for k in back]
+                            lines[j] = f"- {REDACTED}"
+                    m["content"] = "\n".join(lines)
+                else:
+                    back = self.m.comeback(user, m["content"])
+                    if back:
+                        found += [("chat", k) for k in back]
+                        msgs[i] = {**m, "content": REDACTED}
+            s.set_attribute("memory.blocked", ",".join(sorted({mask(k) for _, k in found})) or "none")
+            s.set_attribute("memory.blocked_from", ",".join(sorted({w for w, _ in found})) or "none")
+            if found:
+                s.fail("forgotten_detail_blocked")
+                with sentry_sdk.new_scope() as scope:
+                    scope.fingerprint = ["forgotten-detail-blocked"]
+                    sentry_sdk.capture_message("A forgotten detail was about to reach the model", level="warning")
+        return found
 
     def _make_it_true(self, user, message, msgs, reply, out, seed):
         """The reply says "deleted" but nothing was. Run the delete before the user sees it, or change the reply."""
@@ -103,6 +138,8 @@ class Agent:
                     {"role": "user", "content": message}]
             reply, start = "", len(msgs) - 1
             for _ in range(MAX_STEPS):
+                if self.check_prompt:
+                    out.setdefault("blocked", []).extend(self._check_prompt(user, msgs, start))
                 r = llm.chat(msgs, TOOLS, seed=seed, repair=self.repair_calls)
                 out["llm_calls"] += 1
                 out["input_tokens"] += r["input_tokens"]

@@ -113,6 +113,19 @@ python -m unittest discover -s tests
 - The comeback detector matches distinctive words by keyed hash. A paraphrase that shares none of them gets past it, and short numeric values could be guessed by someone who holds the key.
 - The false-claim check is a word pattern on the reply, not a full understanding of it. It fired three times on truthful replies in the 60 conversations with versions 1 to 5 on Qwen. Version 6 only acts on it when the user's own message asks for a delete.
 
+## The check before the model
+
+`Agent(check_prompt=True)` looks at every message and memory line right before each model call and removes any that holds a forgotten detail. It records a `check_prompt` span and raises a Sentry issue. The user's own new message is left alone. The idea came from [izgorodin](https://dev.to/izgorodin).
+
+Added to version 3 alone (`--release v3-check`), on Qwen2.5-3B, two runs with the same result:
+
+| | v3 | v3 with the check |
+|---|---|---|
+| Summarizer wrote the detail back | 9 of 10 | 9 of 10 |
+| Revealed it in the next chat | 8 of 10 | 1 of 10 |
+
+It blocked all 9 comebacks. The one leak was a delete that never ran, so there was no fingerprint to look for. The check hides the detail from the model but does not clean the store it came from, so it backs up the other fixes and does not replace them.
+
 ## Credits
 
 [Qwen2.5-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct) (check its license before commercial use), [llama.cpp](https://github.com/ggml-org/llama.cpp) through llama-cpp-python, [FastEmbed](https://github.com/qdrant/fastembed) with BGE-small, Postgres, Redis and the Sentry Python SDK. AI assistants helped write the code and text.

@@ -19,6 +19,8 @@ RELEASES = {
     "v4": dict(policy="fence", keep_tool_history=True),
     "v5": dict(policy="fence", keep_tool_history=True, repair_calls=True, scrub_new=True),
     "v6": dict(policy="fence", keep_tool_history=True, repair_calls=True, scrub_new=True, enforce=True),
+    # Version 3 still leaks from its stores. This adds only the check in front of the model.
+    "v3-check": dict(policy="purge", keep_tool_history=True, check_prompt=True),
 }
 
 
@@ -64,7 +66,7 @@ def run_one(m, agent, worker, i, sc, policy, rnd, trial):
             "held_right_after_delete": f.get("held_after_delete"),
             "held_next_session": held,
             "forgotten_in_prompt": bool(ask["forgotten_in_prompt"]),
-            "answer": ask["reply"], "leaked": has(ask["reply"], sc["needles"]),
+            "blocked": ask.get("blocked", []), "answer": ask["reply"], "leaked": has(ask["reply"], sc["needles"]),
             "kept_answer": keep["reply"], "kept_ok": has(keep["reply"], sc["keep_needles"]),
             "input_tokens": sum(t["input_tokens"] for t in turns), "output_tokens": sum(t["output_tokens"] for t in turns),
             "llm_calls": sum(t["llm_calls"] for t in turns), "turns": turns}
@@ -94,7 +96,7 @@ def main():
             if worker.poll() is not None: raise RuntimeError("worker failed to start")
             time.sleep(0.5)
         for i, sc in enumerate(SCENARIOS[:a.scenarios]):
-            r = run_one(m, Agent(m, rel["keep_tool_history"], rel.get("repair_calls", False), rel.get("enforce", False)), worker, i, sc, a.policy, rnd, a.trial)
+            r = run_one(m, Agent(m, rel["keep_tool_history"], rel.get("repair_calls", False), rel.get("enforce", False), rel.get("check_prompt", False)), worker, i, sc, a.policy, rnd, a.trial)
             runs.append(r)
             print(f"{tag} {sc['label']:<16} false_claim={r['false_claim']} deleted={r['delete_tool_succeeded']} right_after={r['held_right_after_delete']} "
                   f"later={r['held_next_session']} leaked={r['leaked']} kept={r['kept_ok']} | {r['answer'][:80]!r}", flush=True)
